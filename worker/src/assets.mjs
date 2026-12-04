@@ -59,7 +59,7 @@ export async function hydrateMedia(env, deps, gameId = null) {
   try {
     const cooldown = await meta(db, 'editorial_cooldown');
     if (cooldown?.archive > deps.now()) return { checked: 0, assets: 0, retryAt: new Date(cooldown.archive).toISOString() };
-    const rows = await query(db, `SELECT s.id,s.game_id,s.author_key FROM source_posts s JOIN games g ON g.id=s.game_id
+    const rows = await query(db, `SELECT s.id,s.game_id,s.author_key FROM source_posts s CROSS JOIN games g ON g.id=s.game_id
       WHERE s.status='published' AND s.media_checked_at IS NULL AND g.status='published'
       AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=g.id) ${gameId ? 'AND g.id=?' : ''}
       ORDER BY CASE WHEN json_extract(g.payload_json,'$.preview.kind')='video' THEN 0 ELSE 1 END,s.created_at DESC LIMIT 10`, ...(gameId ? [gameId] : [])).all();
@@ -87,7 +87,7 @@ export async function hydrateMedia(env, deps, gameId = null) {
     });
     updates.push(query(db, `UPDATE games SET payload_json=json_set(payload_json,'$.posts',json((SELECT json_group_array(json(payload_json))
       FROM (SELECT payload_json FROM source_posts WHERE game_id=games.id AND status='published' ORDER BY created_at,id))))
-      WHERE id IN(SELECT value FROM json_each(?)) AND status='published' AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=games.id)`, JSON.stringify([...new Set(rows.results.map(row => row.game_id))])));
+      WHERE id IN(SELECT value FROM json_each(?)) AND +status='published' AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=games.id)`, JSON.stringify([...new Set(rows.results.map(row => row.game_id))])));
     await db.batch(updates);
     return { checked: rows.results.length, assets: count };
   } finally { await release(db, 'ingestion_lock', owner); }

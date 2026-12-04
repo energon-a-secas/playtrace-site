@@ -107,7 +107,7 @@ export async function importCatalog(db, input) {
       '$.firstSeenAt',(SELECT min(created_at) FROM source_posts WHERE game_id=games.id AND status='published'),
       '$.updatedAt',(SELECT max(created_at) FROM source_posts WHERE game_id=games.id AND status='published')),
       updated_at=(SELECT max(created_at) FROM source_posts WHERE game_id=games.id AND status='published')
-      WHERE id IN(SELECT json_extract(value,'$.id') FROM json_each(?)) AND status='published'`, payload),
+      WHERE id IN(SELECT json_extract(value,'$.id') FROM json_each(?)) AND +status='published'`, payload),
     putMeta(db, 'catalog', head),
     query(db, "DELETE FROM app_meta WHERE key='catalog_import_guard'"),
   ];

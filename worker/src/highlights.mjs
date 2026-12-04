@@ -17,7 +17,7 @@ export function highlightWeek(now) {
 const empty = () => ({ revision: 0, week: null, updatedAt: null, items: [], editorPickId: null, excluded: [], recent: [] });
 async function selectedGames(db, ids) {
   if (!ids.length) return [];
-  const rows = await query(db, `SELECT payload_json FROM games WHERE id IN(SELECT value FROM json_each(?)) AND status='published'
+  const rows = await query(db, `SELECT payload_json FROM games WHERE id IN(SELECT value FROM json_each(?)) AND +status='published'
     AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=games.id)`, JSON.stringify(ids)).all();
   return enrichGames(db, rows.results.map(row => JSON.parse(row.payload_json)));
 }

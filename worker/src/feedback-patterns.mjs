@@ -8,11 +8,14 @@ import { expectationAggregates } from './expectations.mjs';
 export async function feedbackPatterns(db, deps, cursor = '') {
   if(cursor && !/^g_[a-z0-9]{5,12}$/.test(cursor))throw invalid('Invalid feedback report page.');
   const until = new Date(deps.now()).toISOString(), since = new Date(deps.now()-60*86400000).toISOString();
-  const { results: projects } = await query(db, `SELECT g.id FROM games g WHERE g.status='published' AND g.id>?
-    AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=g.id)
-    AND (EXISTS(SELECT 1 FROM feedback f WHERE f.game_id=g.id AND f.status='published' AND f.updated_at>=? AND f.updated_at<=?)
-      OR EXISTS(SELECT 1 FROM feedback_reviews r WHERE r.game_id=g.id AND json_extract(r.payload_json,'$.windowEnd')>=?)
-      OR EXISTS(SELECT 1 FROM play_expectations e WHERE e.game_id=g.id AND e.first_at>=? AND e.first_at<=?))
+  // Start from the activity tables, not every game: each page used to walk the
+  // whole catalogue and probe three tables per game.
+  const { results: projects } = await query(db, `WITH active(game_id) AS (
+      SELECT game_id FROM feedback WHERE status='published' AND updated_at>=?2 AND updated_at<=?3
+      UNION SELECT game_id FROM feedback_reviews WHERE json_extract(payload_json,'$.windowEnd')>=?4
+      UNION SELECT game_id FROM play_expectations WHERE first_at>=?5 AND first_at<=?6)
+    SELECT g.id FROM active a CROSS JOIN games g ON g.id=a.game_id
+    WHERE a.game_id>?1 AND g.status='published' AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=g.id)
     ORDER BY g.id LIMIT 41`, cursor || '', since, until, since, since, until).all();
   const ids = projects.slice(0,40).map(row=>row.id), selected=JSON.stringify(ids);
   if(!ids.length)return {version:1,windowStart:since,windowEnd:until,games:[],nextCursor:null};

@@ -20,7 +20,8 @@ export async function queueLinkMaintenance(db,deps) {
   const row=await query(db,`SELECT g.id FROM games g LEFT JOIN project_overrides o ON o.game_id=g.id LEFT JOIN project_enrichment e ON e.game_id=g.id
     WHERE g.status='published' AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=g.id)
     AND (${projectUrl()}) IS NOT NULL AND (${projectUrl()}) NOT LIKE 'https://%.itch.io/%' AND (${projectUrl()}) NOT LIKE 'https://store.steampowered.com/app/%'
-    AND NOT EXISTS(SELECT 1 FROM editorial_jobs j WHERE j.game_id=g.id AND j.kind='links' AND (j.status IN('pending','running') OR j.updated_at>?))
+    AND NOT EXISTS(SELECT 1 FROM editorial_jobs j WHERE j.game_id=g.id AND j.kind='links' AND j.status IN('pending','running'))
+    AND NOT EXISTS(SELECT 1 FROM editorial_jobs j WHERE j.game_id=g.id AND j.kind='links' AND j.updated_at>?)
     AND (e.game_id IS NULL OR e.project_url!=(${projectUrl()}) OR e.checked_at<CASE WHEN json_extract(e.payload_json,'$.status')='reachable' THEN ? ELSE ? END)
     ORDER BY CASE WHEN json_extract(e.payload_json,'$.status')='broken' THEN 0 WHEN e.game_id IS NULL THEN 1 ELSE 2 END,e.checked_at,g.updated_at DESC LIMIT 1`,week,month,week).first();
   if(!row)return {queued:0};

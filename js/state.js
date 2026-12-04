@@ -1,7 +1,7 @@
 import { createStore } from './neorgon-persist.js';
 import { defaults, readLocation, validateCatalog } from './collection.js';
 import { apiConfigured, request } from './api.js';
-import { loadPublicSnapshot } from './catalog-snapshot.js';
+import { loadPublicSnapshot, FRESH_SNAPSHOT_MS } from './catalog-snapshot.js';
 import { favorites } from './favorites.js';
 const preferences = createStore({ key: 'playtrace-site:collection', version: 1 });
 export const state = { ...defaults, games: [], catalog: null, status: 'loading', loaded: false, error: '', visibleLimit: 60, catalogPartial: false, catalogTotal: null, catalogSnapshot: false,
@@ -13,6 +13,9 @@ export function restoreLocation() {
 }
 export function saveView() { return preferences.save({ view: state.view }); }
 let requestNumber = 0;
+// The archive publishes a new revision now and then; a visit that spans one
+// starts over once from the first page instead of showing an error.
+const changed = () => Object.assign(new Error('The archive changed while loading. Please refresh for the latest collection.'), { code: 'CATALOG_CHANGED' });
 let activeRequest;
 export async function loadCatalog(render) {
   const number = ++requestNumber;
@@ -24,8 +27,15 @@ export async function loadCatalog(render) {
   const progressive = !state.loaded || state.catalogPartial;
   state.status = 'loading'; state.error = ''; render();
   try {
-    let value;
-    if (apiConfigured) {
+    let value, fresh = null;
+    // A recent hourly export is the same public catalogue without a database
+    // read per visit. Only a missing or stale export falls through to the API.
+    if (apiConfigured) try { fresh = await loadPublicSnapshot(controller.signal, FRESH_SNAPSHOT_MS); }
+    catch (error) { if (controller.signal.aborted) throw error; }
+    if (number !== requestNumber) return;
+    if (fresh) value = fresh;
+    else if (apiConfigured) {
+      for (let attempt = 0; ; attempt++) try {
       const pages = [], seen = new Set(), gameIds = new Set(), postIds = new Set();
       let cursor = '', revision, total;
       do {
@@ -33,13 +43,13 @@ export async function loadCatalog(render) {
         if (number !== requestNumber) return;
         if (page.pagination !== undefined && (!page.pagination || typeof page.pagination !== 'object'
           || (page.pagination.nextCursor !== null && (typeof page.pagination.nextCursor !== 'string' || !page.pagination.nextCursor)))) throw new Error('The archive page could not be read. Please try again.');
-        if (revision && page.generatedAt !== revision) throw new Error('The archive changed while loading. Please refresh for the latest collection.');
+        if (revision && page.generatedAt !== revision) throw changed();
         revision = page.generatedAt;
         const count = page.pagination?.total ?? page.games.length;
-        if (!Number.isInteger(count) || count < 0 || (total !== undefined && count !== total)) throw new Error('The archive changed while loading. Please refresh for the latest collection.');
+        if (!Number.isInteger(count) || count < 0 || (total !== undefined && count !== total)) throw changed();
         total = count;
         for (const game of page.games) {
-          if (gameIds.has(game.id) || game.posts.some(post => postIds.has(post.id))) throw new Error('The archive changed while loading. Please refresh for the latest collection.');
+          if (gameIds.has(game.id) || game.posts.some(post => postIds.has(post.id))) throw changed();
           gameIds.add(game.id); game.posts.forEach(post => postIds.add(post.id));
         }
         pages.push(...page.games);
@@ -55,6 +65,8 @@ export async function loadCatalog(render) {
           state.catalogTotal = total; state.catalogPartial = Boolean(cursor); render();
         }
       } while (cursor);
+      break;
+      } catch (error) { if (error.code !== 'CATALOG_CHANGED' || attempt || number !== requestNumber) throw error; }
     }
     else {
       const response = await fetch('/data/catalog.json', { signal: controller.signal, cache: 'no-cache' });

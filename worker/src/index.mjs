@@ -9,11 +9,11 @@ import { rating, rateGame } from './ratings.mjs';
 import { researchList, publicResearch, saveResearch, researchResponse, researchMetrics } from './research.mjs';
 import { projectContext } from './references.mjs';
 import { listJobs, enqueueJobs, runJobs, updateJob, queueStoreMaintenance, queueFeedbackMaintenance, queueLinkMaintenance } from './jobs.mjs';
-import { consolidateReposts, resolveGame } from './duplicates.mjs';
+import { consolidateReposts, scheduledReposts, resolveGame } from './duplicates.mjs';
 import { json, errorResponse, exactKeys, readJson, readBytes, checkOrigin, withCors, notFound, strongSecret } from './http.mjs';
 import { authenticate, authenticateOperator, accountConfigured } from './auth.mjs';
 import { database, catalog, importCatalog, meta, removal } from './store.mjs';
-import { publicCacheKey, versionedPublicKey, invalidatePublicCache, readPublicCache, writePublicCache } from './public-cache.mjs';
+import { publicCacheKey, readRevision, versionedKey, bumpRevision, invalidatePublicCache, flushDeferred, pruneShared, readPublicCache, writePublicCache, readShared, writeShared, sharedAction, EDGE_TTL_SECONDS } from './public-cache.mjs';
 import { signals, getMe, deleteMe, mutateGame, syncFavorites } from './accounts.mjs';
 import { ingest, ingestionConfigured, COMMUNITY_CREATED_AT } from './ingestion.mjs';
 import { mediaConfigured, storePreview, serveMedia } from './media.mjs';
@@ -134,9 +134,17 @@ export function createWorker(overrides = {}) {
         } }), origin);
         if (!methods.includes(request.method)) return withCors(json({ error: { code: 'INVALID_REQUEST', message: 'Method not allowed.' } }, 405, { Allow: methods.join(', ') }), origin);
         const match = pattern.exec(path);
-        const key=cache?await versionedPublicKey(env,publicCacheKey(request,action)):null;
+        const base=cache?publicCacheKey(request,action):null,shared=Boolean(base)&&sharedAction(action);
+        let revision=base?await readRevision(env):null,key=revision?versionedKey(base,revision.revision):null;
         const cached=await readPublicCache(cache,key);
         if(cached)return withCors(cached,origin);
+        if(key&&shared){
+          const copy=await readShared(env,revision.revision,base);
+          if(copy){const save=writePublicCache(cache,key,copy,{edgeTtl:EDGE_TTL_SECONDS});if(context?.waitUntil)context.waitUntil(save);else await save;return withCors(copy,origin);}
+          // A coalesced change is waiting: never build a page of the old revision
+          // from newer data. Start the next revision and build this page for it.
+          if(revision.pending){revision=await bumpRevision(env,deps.now());key=versionedKey(base,revision.revision);}
+        }
         let result;
         if (action === 'usage') result = json(await recordUsage(database(env),env,request,await readJson(request,8192),deps));
         else if (action === 'status') result = json(await status(env), 200, { 'Cache-Control': request.headers.has('Authorization') ? 'no-store' : 'public, max-age=60' });
@@ -144,7 +152,7 @@ export function createWorker(overrides = {}) {
           cursor: url.searchParams.get('cursor') }), 200, { 'Cache-Control': request.headers.has('Authorization') ? 'no-store' : 'public, max-age=60' });
         else if (action === 'game') result = json(await publicGame(database(env),match[1]),200,{'Cache-Control':'public, max-age=60'});
         else if (action === 'insights') result = json(await insightPage(database(env),url.searchParams.get('cursor'),deps),200,{'Cache-Control':'public, max-age=60'});
-        else if (action === 'feedbackPatterns') result = json(await feedbackPatterns(database(env),deps,url.searchParams.get('cursor')));
+        else if (action === 'feedbackPatterns') result = json(await feedbackPatterns(database(env),deps,url.searchParams.get('cursor')),200,{'Cache-Control':'public, max-age=300'});
         else if (action === 'expectations') {
           if(request.method==='DELETE')await readBytes(request.body,0);
           result=json(request.method==='GET'?await ownExpectation(database(env),env,request,match[1]):await saveExpectation(database(env),env,request,match[1],request.method==='PUT'?await readJson(request):null,deps));
@@ -254,13 +262,13 @@ export function createWorker(overrides = {}) {
             result = json(await removal(db, env.PREVIEWS, match[1], body.reason, new Date(deps.now()).toISOString()));
           } else result = json(await storePreview(db, env, match[1], body, request, deps));
         }
-        if(changedPublic&&cache)await invalidatePublicCache(env);
-        const save=writePublicCache(cache,key,result);
+        if(changedPublic&&cache)await invalidatePublicCache(env,{now:deps.now()});
+        const save=Promise.all([writePublicCache(cache,key,result,shared?{edgeTtl:EDGE_TTL_SECONDS}:{}),shared&&!changedPublic&&key?writeShared(env,revision.revision,base,result):null]);
         if(context?.waitUntil)context.waitUntil(save);else await save;
         return withCors(result, origin);
       } catch (error) {
         // A removal can commit its tombstone before a retryable cleanup fails.
-        if(changedPublic&&cache)try{await invalidatePublicCache(env);}catch{}
+        if(changedPublic&&cache)try{await invalidatePublicCache(env,{now:deps.now()});}catch{}
         return withCors(errorResponse(error), origin);
       }
     },
@@ -280,8 +288,8 @@ export function createWorker(overrides = {}) {
         if (event?.cron === '20 * * * *') { const db=database(env); await queueFeedbackMaintenance(db,deps);await queueLinkMaintenance(db,deps);await queueStoreMaintenance(db,deps); return (await runJobs(db,env,deps,2)).processed>0; }
         if (event?.cron === '50 * * * *') {
           const db=database(env);
-          if(evidencePolicy.hoursUTC.includes(new Date(deps.now()).getUTCHours()))return (await refreshEvidenceBatch(db,deps)).withdrawn>0;
-          await pruneUsage(db,deps); return (await consolidateReposts(db,deps,true,env.PREVIEWS)).merged>0;
+          if(evidencePolicy.hoursUTC.includes(new Date(deps.now()).getUTCHours()))return (await refreshEvidenceBatch(db,deps)).withdrawn>0?'urgent':false;
+          await pruneUsage(db,deps); return (await scheduledReposts(db,deps,env.PREVIEWS)).merged>0;
         }
         if (sourceTick) { if(!ingestionConfigured(env))return false;const refreshed=await refreshSourceBatch(database(env),deps);return refreshed.changed>0||refreshed.updatedGames>0||refreshed.scoreObservations>0; }
         if (event?.cron === '5 * * * *'||maintenance) {
@@ -294,7 +302,13 @@ export function createWorker(overrides = {}) {
         const recent = await ingest(env, deps);
         if (recent.status === 'ok') await ingest(env, deps, true);
         return true; // Coverage/status watermarks changed even with no new posts.
-      })().then(async changed=>{if(changed&&(deps.cache??globalThis.caches?.default))await invalidatePublicCache(env);});
+      })().then(async changed=>{
+        if(!(deps.cache??globalThis.caches?.default))return;
+        // Routine maintenance is coalesced; a withdrawn source publishes at once.
+        const now=deps.now();
+        const current=changed?await invalidatePublicCache(env,{now,defer:changed!=='urgent'}):await flushDeferred(env,now);
+        if(current&&!current.pending)await pruneShared(env,current.revision);
+      });
       if (context?.waitUntil) context.waitUntil(run);
       else await run;
     },
