@@ -113,7 +113,9 @@ Vendored from `packages/neorgon-ui/`, never edit in place; run the sync script i
 
 ## Gotchas
 
-TODO: the non-obvious failures. What broke here before, what looks wrong but is deliberate, what a reasonable change would break. This is the highest-value section; leave it empty rather than filling it with generic advice.
+- The worker answers HTTP 503 for any uncaught D1 error, including the free plan's daily rows-read quota (5,000,000, reset 00:00 UTC). The Pages build reads the whole catalogue and insights from the API, so it used to fail every run after the quota ran out. `scripts/publish-sources.mjs` now retries, then a scheduled run skips with a notice and a push rebuilds from the data already deployed (`PLAYTRACE_API_OUTAGE` in `.github/workflows/pages.yml`).
+
+TODO: other non-obvious failures. What broke here before, what looks wrong but is deliberate, what a reasonable change would break.
 
 ## Do not touch
 

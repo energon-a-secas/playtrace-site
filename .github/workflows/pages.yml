@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.build.outputs.publish }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -21,13 +23,21 @@ jobs:
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Validate source
         run: node --test tests/*.test.mjs worker/tests/*.test.mjs
+      # When the API is down or past its daily D1 read quota (HTTP 503 until
+      # 00:00 UTC), a scheduled refresh skips with a notice, and a push
+      # rebuilds from the data already deployed so code changes still ship.
       - name: Build a complete current catalogue
+        id: build
         run: node scripts/build-site.mjs
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        env:
+          PLAYTRACE_API_OUTAGE: ${{ github.event_name == 'schedule' && 'skip' || 'deployed' }}
+      - if: steps.build.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: _site
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

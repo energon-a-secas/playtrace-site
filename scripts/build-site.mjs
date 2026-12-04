@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
+import { readFile, writeFile, appendFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -10,6 +10,7 @@ import { highlightPanels, highlightImageHints } from '../js/highlight-view.js';
 import { collectInsightPages } from '../js/insight-snapshot.js';
 import { buildWeeklyBrief, fetchPreviousInsights } from './weekly-brief.mjs';
 import { weeklyBriefView } from '../js/weekly-brief-view.js';
+import { ApiUnavailable, retryingFetch, unavailableStatus, deployedSources } from './publish-sources.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const origin='https://playtrace.neorgon.com',api='https://playtrace-api.neorgon.workers.dev/api/v1';
@@ -44,6 +45,7 @@ export async function fetchCatalog(fetcher=fetch){
   const pages=[],ids=new Set(),cursors=new Set();let cursor='',revision,total;
   do{
     const response=await fetcher(`${api}/catalog?pageSize=200${cursor?`&cursor=${encodeURIComponent(cursor)}`:''}`,{signal:AbortSignal.timeout(30000),headers:{'User-Agent':'Playtrace static publisher','Accept':'application/json'}});
+    unavailableStatus(response,'Catalogue');
     if(!response.ok)throw new Error(`Catalogue returned HTTP ${response.status}; keeping the existing deployment.`);
     const value=validateCatalog(await response.json());
     if(revision&&revision!==value.generatedAt)throw new Error('Catalogue changed while publishing. Retry with a consistent snapshot.');
@@ -157,14 +159,38 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const assetVersion=await versionAssets(out);
   return {games:ordered.length,indexableGames:manifest.filter(game=>game.indexable).length,directoryPages:totalPages,sitemapUrls:urls.length,assetVersion,out};
 }
+// Live data by default. PLAYTRACE_API_OUTAGE decides what an unavailable API
+// means: "skip" publishes nothing (a scheduled refresh), "deployed" rebuilds
+// from the data already live (a code push), anything else fails the run.
+export async function liveSources(fetcher=fetch){
+  const read=async(route,what)=>{const response=await fetcher(api+route,{signal:AbortSignal.timeout(30000),headers:{Accept:'application/json','User-Agent':'Playtrace public insights publisher'}});unavailableStatus(response,what);if(!response.ok)throw new Error(`${what} could not be read. Keeping the previous deployment.`);return response.json();};
+  const catalog=await fetchCatalog(fetcher);
+  const highlights=await read('/highlights','Weekly highlights');
+  const insights=await collectInsightPages(route=>read(route,'Public insights'));
+  return {catalog,highlights,insights};
+}
+async function output(name,value){if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,`${name}=${value}\n`);}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const arg=process.argv.indexOf('--catalog'),outArg=process.argv.indexOf('--out');
-  const catalog=arg>=0?JSON.parse(await readFile(process.argv[arg+1],'utf8')):await fetchCatalog();
-  let highlights,insights;
-  if(arg<0){const response=await fetch(api+'/highlights',{signal:AbortSignal.timeout(30000)});if(!response.ok)throw new Error('Weekly highlights could not be read. Keeping the previous deployment.');highlights=await response.json();}
-  const insightsArg=process.argv.indexOf('--insights');
-  if(insightsArg>=0)insights=JSON.parse(await readFile(process.argv[insightsArg+1],'utf8'));
-  else if(arg<0)insights=await collectInsightPages(async route=>{const response=await fetch(api+route,{signal:AbortSignal.timeout(30000),headers:{Accept:'application/json','User-Agent':'Playtrace public insights publisher'}});if(!response.ok)throw new Error('Public insights could not be read. Keeping the previous deployment.');return response.json();});
-  const history=insights&&arg<0?await fetchPreviousInsights():{};
-  console.log(JSON.stringify(await buildSite({catalog,highlights,insights,...history,...(outArg>=0?{out:path.resolve(process.argv[outArg+1])}:{})}),null,2));
+  const arg=process.argv.indexOf('--catalog'),outArg=process.argv.indexOf('--out'),insightsArg=process.argv.indexOf('--insights');
+  const fetcher=retryingFetch(),outage=process.env.PLAYTRACE_API_OUTAGE||'fail';
+  let catalog,highlights,insights,source='live';
+  if(arg>=0){
+    catalog=JSON.parse(await readFile(process.argv[arg+1],'utf8'));
+    if(insightsArg>=0)insights=JSON.parse(await readFile(process.argv[insightsArg+1],'utf8'));
+  } else {
+    try{({catalog,highlights,insights}=await liveSources(fetcher));}
+    catch(error){
+      if(!(error instanceof ApiUnavailable)||!['skip','deployed'].includes(outage))throw error;
+      if(outage==='skip'){
+        console.log(`::notice title=Playtrace API unavailable::${error.message} Nothing new to publish; the current deployment stays live.`);
+        await output('publish','false');process.exit(0);
+      }
+      console.log(`::warning title=Playtrace API unavailable::${error.message} Rebuilding from the data already deployed so this change still ships.`);
+      ({catalog,highlights,insights}=await deployedSources(fetcher));source='deployed';
+    }
+  }
+  const history=insights&&arg<0?await fetchPreviousInsights(fetcher):{};
+  const result=await buildSite({catalog,highlights,insights,...history,...(outArg>=0?{out:path.resolve(process.argv[outArg+1])}:{})});
+  console.log(JSON.stringify({...result,source},null,2));
+  await output('publish','true');
 }
