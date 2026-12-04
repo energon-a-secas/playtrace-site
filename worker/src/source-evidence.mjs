@@ -133,11 +133,16 @@ export async function refreshSourceBatch(db,deps) {
   try {
     const cooldown=await meta(db,'editorial_cooldown')||{};
     if(cooldown.archive>deps.now())return {checked:0,retryAt:new Date(cooldown.archive).toISOString()};
-    const due=await query(db,`SELECT p.id FROM source_posts p JOIN games g ON g.id=p.game_id
-      LEFT JOIN source_evidence e ON e.post_id=p.id
-      WHERE p.status='published' AND g.status='published' AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=g.id)
-        AND (e.post_id IS NULL OR e.checked_at<?)
-      ORDER BY COALESCE(e.checked_at,''),p.created_at DESC,p.id LIMIT 10`,new Date(deps.now()-7*86400000).toISOString()).all();
+    // Never-checked posts first, then the oldest checks through their index.
+    // One combined LEFT JOIN sorted every published post on each run.
+    const live="g.status='published' AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=g.id)";
+    const missing=await query(db,`SELECT p.id FROM source_posts p CROSS JOIN games g ON g.id=p.game_id
+      WHERE p.status='published' AND p.id NOT IN(SELECT post_id FROM source_evidence) AND ${live}
+      ORDER BY p.created_at DESC,p.id LIMIT 10`).all();
+    const stale=missing.results.length<10?await query(db,`SELECT p.id FROM source_evidence e CROSS JOIN source_posts p ON p.id=e.post_id
+      CROSS JOIN games g ON g.id=p.game_id WHERE e.checked_at<? AND p.status='published' AND ${live}
+      ORDER BY e.checked_at,p.created_at DESC,p.id LIMIT ?`,new Date(deps.now()-7*86400000).toISOString(),10-missing.results.length).all():{results:[]};
+    const due={results:[...missing.results,...stale.results]};
     if(!due.results.length)return {checked:0};
     const ids=due.results.map(row=>row.id);
     try {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreObservation, saveScoreObservations, projectScoresQuery } from '../src/reddit-scores.mjs';
+import { scoreObservation, saveScoreObservations, projectScoresQuery, bestScores } from '../src/reddit-scores.mjs';
 import { catalog, importCatalog, removal } from '../src/store.mjs';
 import { refreshSourceRecords } from '../src/source-evidence.mjs';
 import { fixtureEnv, fixtureCatalog, fixtureGame, rawPost, NOW } from './helpers.mjs';
@@ -11,8 +11,9 @@ test('score detail reads use indexed project lookups without changing ties, cove
   await importCatalog(db,fixtureCatalog(games));
   await saveScoreObservations(db,[['q0000',-2],['newer1',-2],['hide01',99],['q0001',50]].map(([postId,score])=>({postId,score,observedAt:null,checkedAt:new Date(NOW).toISOString()}))).run();
   db.sql.prepare("UPDATE source_posts SET status='rejected' WHERE id='hide01'").run();
-  const statement=projectScoresQuery(db,[game.id,game.id,'g_unknown']),rows=(await statement.all()).results;
-  assert.equal(rows.length,1);assert.equal(rows[0].post_id,'newer1');assert.equal(rows[0].score,-2);assert.equal(rows[0].covered_posts,2);
+  const statement=projectScoresQuery(db,[game.id,game.id,'g_unknown']),best=bestScores((await statement.all()).results);
+  assert.equal(best.size,1);const row=best.get(game.id);
+  assert.equal(row.post_id,'newer1');assert.equal(row.score,-2);assert.equal(row.covered_posts,2);
   assert.deepEqual((await projectScoresQuery(db,[]).all()).results,[]);
   const plan=db.sql.prepare('EXPLAIN QUERY PLAN '+statement.sql).all(...statement.args).map(r=>r.detail);
   assert.ok(plan.some(step=>/SEARCH p USING INDEX source_posts_game_id_idx \(game_id=\?\)/.test(step)),plan.join('\n'));

@@ -1,7 +1,7 @@
 import { createStore } from './neorgon-persist.js';
 import { defaults, readLocation, validateCatalog } from './collection.js';
 import { apiConfigured, request } from './api.js';
-import { loadPublicSnapshot } from './catalog-snapshot.js';
+import { loadPublicSnapshot, FRESH_SNAPSHOT_MS } from './catalog-snapshot.js';
 import { favorites } from './favorites.js';
 const preferences = createStore({ key: 'playtrace-site:collection', version: 1 });
 export const state = { ...defaults, games: [], catalog: null, status: 'loading', loaded: false, error: '', visibleLimit: 60, catalogPartial: false, catalogTotal: null, catalogSnapshot: false,
@@ -27,8 +27,14 @@ export async function loadCatalog(render) {
   const progressive = !state.loaded || state.catalogPartial;
   state.status = 'loading'; state.error = ''; render();
   try {
-    let value;
-    if (apiConfigured) {
+    let value, fresh = null;
+    // A recent hourly export is the same public catalogue without a database
+    // read per visit. Only a missing or stale export falls through to the API.
+    if (apiConfigured) try { fresh = await loadPublicSnapshot(controller.signal, FRESH_SNAPSHOT_MS); }
+    catch (error) { if (controller.signal.aborted) throw error; }
+    if (number !== requestNumber) return;
+    if (fresh) value = fresh;
+    else if (apiConfigured) {
       for (let attempt = 0; ; attempt++) try {
       const pages = [], seen = new Set(), gameIds = new Set(), postIds = new Set();
       let cursor = '', revision, total;

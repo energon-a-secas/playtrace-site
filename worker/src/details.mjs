@@ -12,9 +12,9 @@ export const effectiveProjectUrl = (table='g') => `CASE WHEN json_type(o.details
 
 export async function applyDetails(db, games, onOverride = () => {}) {
   if (!games.length) return games;
-  const rows = await query(db, 'SELECT game_id,details_json FROM project_overrides WHERE game_id IN(SELECT value FROM json_each(?))', JSON.stringify(games.map(game => game.id))).all();
+  const rows = await query(db, 'SELECT o.game_id,o.details_json FROM json_each(?) j CROSS JOIN project_overrides o ON o.game_id=j.value', JSON.stringify(games.map(game => game.id))).all();
   const overrides = new Map(rows.results.map(row => [row.game_id, JSON.parse(row.details_json)]));
-  const facts=await query(db,'SELECT game_id,field,value_json FROM project_facts WHERE game_id IN(SELECT value FROM json_each(?))',JSON.stringify(games.map(game=>game.id))).all();
+  const facts=await query(db,'SELECT f.game_id,f.field,f.value_json FROM json_each(?) j CROSS JOIN project_facts f ON f.game_id=j.value',JSON.stringify(games.map(game=>game.id))).all();
   const accepted=new Map();for(const row of facts.results){if(!accepted.has(row.game_id))accepted.set(row.game_id,{});accepted.get(row.game_id)[row.field]=JSON.parse(row.value_json);}
   return games.map(game => {
     const details = {...accepted.get(game.id),...overrides.get(game.id)};

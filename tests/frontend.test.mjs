@@ -291,7 +291,7 @@ test('favorites remain available when account services are not configured', asyn
 
 async function catalogueModule(request, loadPublicSnapshot = async () => { throw new Error('No snapshot'); }) {
   return isolatedModule('state.js', { createStore: () => ({ load: () => ({}), save: () => true }),
-    defaults, readLocation, validateCatalog, apiConfigured: true, request, loadPublicSnapshot,
+    defaults, readLocation, validateCatalog, apiConfigured: true, request, loadPublicSnapshot, FRESH_SNAPSHOT_MS: 3 * 3600000,
     favorites:createFavoritesStore(()=>null,()=>false) });
 }
 const pageOf = (games, nextCursor = null, total = seed.games.length) => ({ ...copy(), games, pagination: { total, nextCursor } });
@@ -302,7 +302,7 @@ test('a service outage can load a recent public snapshot, then live recovery rep
   const module=await catalogueModule(async()=>{
     if(offline)throw Object.assign(new Error('Unavailable'),{code:'SERVICE_UNAVAILABLE'});
     return pageOf(copy().games.slice(1),null,seed.games.length-1);
-  },async()=>{snapshots++;return saved;});
+  },async(signal,maxAge)=>{if(maxAge!==undefined)throw new Error('Outdated');snapshots++;return saved;});
   await module.loadCatalog(()=>{});
   assert.equal(module.state.loaded,true);assert.equal(module.state.status,'error');assert.equal(module.state.catalogSnapshot,true);
   assert.equal(module.state.games.length,seed.games.length);
@@ -318,7 +318,7 @@ test('snapshots cannot mask malformed data or replace a partially loaded live ar
       if(!partial)return {schemaVersion:9};
       if(!calls++)return pageOf(copy().games.slice(0,40),'second');
       throw Object.assign(new Error('Unavailable'),{code:'SERVICE_UNAVAILABLE'});
-    },async()=>{snapshots++;return copy();});
+    },async(signal,maxAge)=>{if(maxAge!==undefined)throw new Error('Outdated');snapshots++;return copy();});
     await module.loadCatalog(()=>{});
     assert.equal(snapshots,0);assert.equal(module.state.status,'error');assert.equal(module.state.catalogSnapshot,false);
     assert.equal(module.state.games.length,partial?40:0);
@@ -329,11 +329,35 @@ test('public fallback requires a dated export no older than a day and validates 
   let value={...copy(),snapshotAt:new Date(Date.now()-1000).toISOString()};
   const loader=await isolatedModule('catalog-snapshot.js',{validateCatalog,fetch:async()=>Response.json(value)});
   assert.equal((await loader.loadPublicSnapshot()).games.length,seed.games.length);
-  for(const snapshotAt of [undefined,'bad',new Date(Date.now()+60000).toISOString(),new Date(Date.now()-86400001).toISOString()]){
+  for(const snapshotAt of [undefined,'bad',new Date(Date.now()+660000).toISOString(),new Date(Date.now()-86400001).toISOString()]){
     value={...copy(),snapshotAt};await assert.rejects(loader.loadPublicSnapshot(),/out of date/);
   }
   value={...copy(),snapshotAt:new Date().toISOString()};value.games[0].posts[0].author='different_maker';
   await assert.rejects(loader.loadPublicSnapshot(),/Mismatched source author/);
+});
+
+test('a fresh hourly export loads the whole catalogue without any API catalogue request', async () => {
+  let calls=0; const ages=[];
+  const saved={...copy(),snapshotAt:new Date(Date.now()-3600000).toISOString()};
+  const module=await catalogueModule(async()=>{calls++;return pageOf(copy().games);},async(signal,maxAge)=>{ages.push(maxAge);return saved;});
+  await module.loadCatalog(()=>{});
+  assert.equal(calls,0);assert.deepEqual(ages,[3*3600000]);
+  assert.equal(module.state.status,'ready');assert.equal(module.state.catalogSnapshot,false);assert.equal(module.state.catalogPartial,false);
+  assert.equal(module.state.games.length,seed.games.length);
+});
+
+test('a stale or missing export falls back to the paginated API', async () => {
+  let calls=0;
+  const module=await catalogueModule(async()=>{calls++;return pageOf(copy().games);},async(signal,maxAge)=>{throw new Error('The saved collection is out of date.');});
+  await module.loadCatalog(()=>{});
+  assert.equal(calls,1);assert.equal(module.state.status,'ready');assert.equal(module.state.games.length,seed.games.length);
+});
+
+test('public snapshot freshness limit is enforced by the loader', async () => {
+  const value={...copy(),snapshotAt:new Date(Date.now()-4*3600000).toISOString()};
+  const loader=await isolatedModule('catalog-snapshot.js',{validateCatalog,fetch:async()=>Response.json(value)});
+  await assert.rejects(loader.loadPublicSnapshot(undefined,loader.FRESH_SNAPSHOT_MS),/out of date/);
+  assert.equal((await loader.loadPublicSnapshot()).games.length,seed.games.length);
 });
 
 test('catalogue first page renders before the next page resolves, then completes without duplicates', async () => {
