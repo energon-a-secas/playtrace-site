@@ -35,15 +35,20 @@ function selectedGame(){
 }
 async function loadGames(){
   if(loaded)return;
+  // A new archive revision mid-walk restarts the walk once before failing.
+  try{await walkGames();}catch(error){if(error.code!=='CATALOG_CHANGED')throw error;await walkGames();}
+}
+const changed=()=>Object.assign(new Error('The collection changed while loading. Please try again.'),{code:'CATALOG_CHANGED'});
+async function walkGames(){
   let cursor='',revision,total;const all=[],seen=new Set(),ids=new Set();
   do{
     const page=validateCatalog(await request(`/catalog?pageSize=200${cursor?`&cursor=${encodeURIComponent(cursor)}`:''}`));
-    if(revision&&revision!==page.generatedAt)throw new Error('The collection changed while loading. Please try again.');
+    if(revision&&revision!==page.generatedAt)throw changed();
     revision=page.generatedAt;
     const count=page.pagination?.total??page.games.length;
-    if(!Number.isInteger(count)||count<0||(total!==undefined&&count!==total))throw new Error('The collection changed while loading. Please try again.');
+    if(!Number.isInteger(count)||count<0||(total!==undefined&&count!==total))throw changed();
     total=count;
-    for(const game of page.games){if(ids.has(game.id))throw new Error('The collection changed while loading. Please try again.');ids.add(game.id);all.push(game);}
+    for(const game of page.games){if(ids.has(game.id))throw changed();ids.add(game.id);all.push(game);}
     cursor=page.pagination?.nextCursor;
     if(cursor&&(typeof cursor!=='string'||seen.has(cursor)||!page.games.length))throw new Error('The next page could not be loaded.');
     if(cursor)seen.add(cursor);

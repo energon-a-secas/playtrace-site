@@ -105,3 +105,14 @@ export async function consolidateReposts(db,deps,apply=false,bucket=null){
     return {merged:old.length,keep:winner.id,aliases:old.map(game=>game.id),remaining:groups.length-1};
   }finally{await release(db,'ingestion_lock',lock);}
 }
+// The scheduled pass reads and parses every published game. Run it only when a
+// game was published, updated or edited since the last pass that found
+// nothing left to merge, and at least once a day regardless.
+export async function scheduledReposts(db,deps,bucket=null){
+  const mark=await query(db,"SELECT max(updated_at) AS games,(SELECT max(updated_at) FROM project_overrides) AS edits FROM games WHERE status='published'").first();
+  const last=await meta(db,'reposts_scan'),now=deps.now();
+  if(last&&last.games===mark.games&&last.edits===mark.edits&&now>=last.at&&now-last.at<86400000)return {merged:0,skipped:true};
+  const result=await consolidateReposts(db,deps,true,bucket);
+  if(result.merged===0)await putMeta(db,'reposts_scan',{games:mark.games,edits:mark.edits,at:now}).run();
+  return result;
+}

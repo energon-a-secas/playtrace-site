@@ -159,7 +159,8 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const arg=process.argv.indexOf('--catalog'),outArg=process.argv.indexOf('--out');
-  const catalog=arg>=0?JSON.parse(await readFile(process.argv[arg+1],'utf8')):await fetchCatalog();
+  // A revision published mid-walk is retried once with a fresh, consistent walk.
+  const catalog=arg>=0?JSON.parse(await readFile(process.argv[arg+1],'utf8')):await fetchCatalog().catch(error=>{if(/changed while publishing/.test(error.message))return fetchCatalog();throw error;});
   let highlights,insights;
   if(arg<0){const response=await fetch(api+'/highlights',{signal:AbortSignal.timeout(30000)});if(!response.ok)throw new Error('Weekly highlights could not be read. Keeping the previous deployment.');highlights=await response.json();}
   const insightsArg=process.argv.indexOf('--insights');

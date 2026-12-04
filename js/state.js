@@ -13,6 +13,9 @@ export function restoreLocation() {
 }
 export function saveView() { return preferences.save({ view: state.view }); }
 let requestNumber = 0;
+// The archive publishes a new revision now and then; a visit that spans one
+// starts over once from the first page instead of showing an error.
+const changed = () => Object.assign(new Error('The archive changed while loading. Please refresh for the latest collection.'), { code: 'CATALOG_CHANGED' });
 let activeRequest;
 export async function loadCatalog(render) {
   const number = ++requestNumber;
@@ -26,6 +29,7 @@ export async function loadCatalog(render) {
   try {
     let value;
     if (apiConfigured) {
+      for (let attempt = 0; ; attempt++) try {
       const pages = [], seen = new Set(), gameIds = new Set(), postIds = new Set();
       let cursor = '', revision, total;
       do {
@@ -33,13 +37,13 @@ export async function loadCatalog(render) {
         if (number !== requestNumber) return;
         if (page.pagination !== undefined && (!page.pagination || typeof page.pagination !== 'object'
           || (page.pagination.nextCursor !== null && (typeof page.pagination.nextCursor !== 'string' || !page.pagination.nextCursor)))) throw new Error('The archive page could not be read. Please try again.');
-        if (revision && page.generatedAt !== revision) throw new Error('The archive changed while loading. Please refresh for the latest collection.');
+        if (revision && page.generatedAt !== revision) throw changed();
         revision = page.generatedAt;
         const count = page.pagination?.total ?? page.games.length;
-        if (!Number.isInteger(count) || count < 0 || (total !== undefined && count !== total)) throw new Error('The archive changed while loading. Please refresh for the latest collection.');
+        if (!Number.isInteger(count) || count < 0 || (total !== undefined && count !== total)) throw changed();
         total = count;
         for (const game of page.games) {
-          if (gameIds.has(game.id) || game.posts.some(post => postIds.has(post.id))) throw new Error('The archive changed while loading. Please refresh for the latest collection.');
+          if (gameIds.has(game.id) || game.posts.some(post => postIds.has(post.id))) throw changed();
           gameIds.add(game.id); game.posts.forEach(post => postIds.add(post.id));
         }
         pages.push(...page.games);
@@ -55,6 +59,8 @@ export async function loadCatalog(render) {
           state.catalogTotal = total; state.catalogPartial = Boolean(cursor); render();
         }
       } while (cursor);
+      break;
+      } catch (error) { if (error.code !== 'CATALOG_CHANGED' || attempt || number !== requestNumber) throw error; }
     }
     else {
       const response = await fetch('/data/catalog.json', { signal: controller.signal, cache: 'no-cache' });
