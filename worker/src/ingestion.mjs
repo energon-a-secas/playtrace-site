@@ -82,7 +82,7 @@ async function planCandidates(db, candidates) {
   const ids = JSON.stringify(candidates.map(candidate => candidate.post.id));
   const [sourceRows, gameRows, removedRows] = await db.batch([
     query(db, "SELECT id FROM source_posts WHERE id IN(SELECT value FROM json_each(?)) AND status<>'pending'", ids),
-    query(db, `SELECT id,author_key,project_url,payload_json FROM games WHERE status='published'
+    query(db, `SELECT id,author_key,project_url,payload_json FROM games WHERE +status='published'
       AND author_key IN(SELECT DISTINCT json_extract(value,'$.authorKey') FROM json_each(?)) ORDER BY id`, JSON.stringify(candidates)),
     query(db, 'SELECT game_id,source_post_ids_json FROM removals'),
   ]);
