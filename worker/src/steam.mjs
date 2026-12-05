@@ -112,7 +112,9 @@ export async function enrichGames(db, games) {
     query(db, 'SELECT o.game_id,o.preview_json FROM json_each(?) j CROSS JOIN preview_overrides o ON o.game_id=j.value', JSON.stringify(games.map(game => game.id))),
     query(db, 'SELECT c.app_id,c.payload_json FROM json_each(?) j CROSS JOIN steam_cache c ON c.app_id=j.value', JSON.stringify([...new Set(games.map(game => steamAppId(game.projectUrl)).filter(Boolean))])),
     projectScoresQuery(db, games.map(game => game.id)),
-    query(db, 'SELECT a.alias_id,a.game_id FROM json_each(?) j CROSS JOIN game_aliases a ON a.game_id=j.value WHERE NOT EXISTS(SELECT 1 FROM removals WHERE game_id=a.alias_id) ORDER BY a.alias_id', JSON.stringify(games.map(game=>game.id))),
+    // game_aliases has no game_id index: scanning the small table once and
+    // testing membership reads far fewer rows than a probe per requested id.
+    query(db, 'SELECT alias_id,game_id FROM game_aliases WHERE game_id IN(SELECT value FROM json_each(?)) AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=alias_id) ORDER BY alias_id', JSON.stringify(games.map(game=>game.id))),
   ]);
   const previews = new Map(overrides.results.map(row => [row.game_id, JSON.parse(row.preview_json)]));
   const stores = new Map(cache.results.filter(row => row.payload_json).map(row => [row.app_id, JSON.parse(row.payload_json)]));

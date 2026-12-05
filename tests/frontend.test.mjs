@@ -289,9 +289,9 @@ test('favorites remain available when account services are not configured', asyn
   assert.match($('privacyMessage').textContent, /not available yet/);
 });
 
-async function catalogueModule(request, loadPublicSnapshot = async () => { throw new Error('No snapshot'); }) {
+async function catalogueModule(request, loadPublicSnapshot = async () => { throw new Error('No snapshot'); }, loadCurrentCatalog = async () => null) {
   return isolatedModule('state.js', { createStore: () => ({ load: () => ({}), save: () => true }),
-    defaults, readLocation, validateCatalog, apiConfigured: true, request, loadPublicSnapshot, FRESH_SNAPSHOT_MS: 3 * 3600000,
+    defaults, readLocation, validateCatalog, apiConfigured: true, request, loadPublicSnapshot, loadCurrentCatalog,
     favorites:createFavoritesStore(()=>null,()=>false) });
 }
 const pageOf = (games, nextCursor = null, total = seed.games.length) => ({ ...copy(), games, pagination: { total, nextCursor } });
@@ -336,27 +336,52 @@ test('public fallback requires a dated export no older than a day and validates 
   await assert.rejects(loader.loadPublicSnapshot(),/Mismatched source author/);
 });
 
-test('a fresh hourly export loads the whole catalogue without any API catalogue request', async () => {
-  let calls=0; const ages=[];
-  const saved={...copy(),snapshotAt:new Date(Date.now()-3600000).toISOString()};
-  const module=await catalogueModule(async()=>{calls++;return pageOf(copy().games);},async(signal,maxAge)=>{ages.push(maxAge);return saved;});
+test('a current export loads the whole catalogue without walking the API pages', async () => {
+  let calls=0;
+  const module=await catalogueModule(async()=>{calls++;return pageOf(copy().games);},undefined,async()=>copy());
   await module.loadCatalog(()=>{});
-  assert.equal(calls,0);assert.deepEqual(ages,[3*3600000]);
+  assert.equal(calls,0);
   assert.equal(module.state.status,'ready');assert.equal(module.state.catalogSnapshot,false);assert.equal(module.state.catalogPartial,false);
   assert.equal(module.state.games.length,seed.games.length);
 });
 
-test('a stale or missing export falls back to the paginated API', async () => {
+test('an export the loader cannot vouch for falls back to the paginated API', async () => {
   let calls=0;
-  const module=await catalogueModule(async()=>{calls++;return pageOf(copy().games);},async(signal,maxAge)=>{throw new Error('The saved collection is out of date.');});
+  const module=await catalogueModule(async()=>{calls++;return pageOf(copy().games);},undefined,async()=>null);
   await module.loadCatalog(()=>{});
   assert.equal(calls,1);assert.equal(module.state.status,'ready');assert.equal(module.state.games.length,seed.games.length);
+});
+
+async function currentLoader(snapshot){
+  return isolatedModule('catalog-snapshot.js',{validateCatalog,fetch:async()=>snapshot?Response.json(snapshot):new Response('',{status:404})});
+}
+const sortedGames=()=>copy().games.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
+test('a day-old export is topped up with the live first page in one request', async () => {
+  const games=sortedGames(),older=games.slice(1),newest={...games[0]};
+  const loader=await currentLoader({...copy(),games:older,snapshotAt:new Date(Date.now()-20*3600000).toISOString()});
+  const paths=[];
+  const result=await loader.loadCurrentCatalog(async path=>{paths.push(path);return pageOf([newest,...older.slice(0,1)],'next',games.length);});
+  assert.deepEqual(paths,['/catalog?pageSize=200']);
+  assert.equal(result.games.length,games.length);assert.equal(result.games[0].id,newest.id);assert.equal(result.pagination,undefined);
+});
+test('the live top-up falls back when the export is old, too far behind or out of step', async () => {
+  const games=sortedGames();
+  let loader=await currentLoader({...copy(),snapshotAt:new Date(Date.now()-25*3600000).toISOString()});
+  let calls=0;assert.equal(await loader.loadCurrentCatalog(async()=>{calls++;}),null);assert.equal(calls,0);
+  loader=await currentLoader(null);assert.equal(await loader.loadCurrentCatalog(async()=>{calls++;}),null);assert.equal(calls,0);
+  // More changed than one page: the page's oldest update is still newer than the export.
+  loader=await currentLoader({...copy(),games:games.slice(2),snapshotAt:new Date().toISOString()});
+  assert.equal(await loader.loadCurrentCatalog(async()=>pageOf(games.slice(0,1),'next',games.length)),null);
+  // A removal since the export: the live total no longer matches.
+  loader=await currentLoader({...copy(),snapshotAt:new Date().toISOString()});
+  assert.equal(await loader.loadCurrentCatalog(async()=>pageOf(games.slice(0,1),'next',games.length-1)),null);
+  assert.equal((await loader.loadCurrentCatalog(async()=>pageOf(games.slice(0,1),'next',games.length))).games.length,games.length);
 });
 
 test('public snapshot freshness limit is enforced by the loader', async () => {
   const value={...copy(),snapshotAt:new Date(Date.now()-4*3600000).toISOString()};
   const loader=await isolatedModule('catalog-snapshot.js',{validateCatalog,fetch:async()=>Response.json(value)});
-  await assert.rejects(loader.loadPublicSnapshot(undefined,loader.FRESH_SNAPSHOT_MS),/out of date/);
+  await assert.rejects(loader.loadPublicSnapshot(undefined,3*3600000),/out of date/);
   assert.equal((await loader.loadPublicSnapshot()).games.length,seed.games.length);
 });
 
