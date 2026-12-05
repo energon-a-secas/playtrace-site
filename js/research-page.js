@@ -5,6 +5,7 @@ import { validateCatalog, safeUrl } from './collection.js';
 import { questionFlow } from './question-flow.js';
 import { searchSelect } from './search-select.js';
 import { projectPath } from './project-url.js';
+import { loadCurrentCatalog } from './catalog-snapshot.js';
 import { NeoAuth } from './neorgon-auth.js';
 
 const params=new URL(location.href).searchParams;
@@ -35,6 +36,8 @@ function selectedGame(){
 }
 async function loadGames(){
   if(loaded)return;
+  // The export plus the live first page avoids walking every catalogue page.
+  try{const current=await loadCurrentCatalog(request);if(current){games=current.games;loaded=true;gameOptions();return;}}catch{}
   // A new archive revision mid-walk restarts the walk once before failing.
   try{await walkGames();}catch(error){if(error.code!=='CATALOG_CHANGED')throw error;await walkGames();}
 }
