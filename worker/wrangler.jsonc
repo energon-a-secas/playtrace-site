@@ -4,6 +4,8 @@
   "main": "src/index.mjs",
   "compatibility_date": "2026-10-10",
   "workers_dev": true,
+  // Workers Logs: one line per public API request (see src/traffic-log.mjs), kept 3 days.
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
   "vars": {
     "ALLOWED_ORIGINS": "https://playtrace.neorgon.com",
     "CLERK_ISSUER": "https://clerk.neorgon.com",
