@@ -11,3 +11,12 @@ test('traffic lines keep network and agent, never the address or secrets',()=>{
 test('requests without cf data still log',()=>{
   assert.equal(trafficLine(new Request('https://api.test/'),'status').asn,null);
 });
+import {fixtureEnv,fixtureWorker,request,ORIGIN} from './helpers.mjs';
+test('headless scrapers are refused before any read, browsers and publishers are not',async()=>{
+  const worker=fixtureWorker(),env=fixtureEnv();
+  const as=ua=>{const r=request('/status');r.headers.set('User-Agent',ua);return r;};
+  const blocked=await worker.fetch(as('Lightpanda/1.0'),env);
+  assert.equal(blocked.status,403);assert.equal(blocked.headers.get('Access-Control-Allow-Origin'),ORIGIN);
+  assert.equal((await worker.fetch(as('Mozilla/5.0 (Macintosh) Chrome/145.0.0.0 Safari/537.36'),env)).status,200);
+  assert.equal((await worker.fetch(as('Playtrace static publisher'),env)).status,200);
+});

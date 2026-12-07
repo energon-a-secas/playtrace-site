@@ -10,7 +10,7 @@ export async function pruneUsage(db,deps){
   await db.batch([query(db,'DELETE FROM usage_receipts WHERE expires_at<=?',now),query(db,'DELETE FROM rate_limits WHERE expires_at<=?',now),query(db,'DELETE FROM usage_daily WHERE day<?',new Date(deps.now()-179*86400000).toISOString().slice(0,10))]);
 }
 export async function recordUsage(db,env,request,body,deps){
-  if(request.headers.get('DNT')==='1'||request.headers.get('Sec-GPC')==='1'||/bot|spider|crawler|HeadlessChrome/i.test(request.headers.get('User-Agent')||''))return {accepted:0};
+  if(request.headers.get('DNT')==='1'||request.headers.get('Sec-GPC')==='1'||/bot|spider|crawler|HeadlessChrome|Lightpanda|meta-webindexer/i.test(request.headers.get('User-Agent')||''))return {accepted:0};
   exactKeys(body,['events']);
   if(!Array.isArray(body.events)||body.events.length<1||body.events.length>10)throw invalid('Send one to ten events.');
   const ids=new Set();

@@ -1,5 +1,5 @@
 import { importPostResearch, postResearchQueue, reviewPostResearch, postResearchReport } from './post-research.mjs';
-import { logTraffic } from './traffic-log.mjs';
+import { logTraffic, blockedAgent } from './traffic-log.mjs';
 import { insightPage } from './catalogue-insights.mjs';
 import { feedbackPatterns } from './feedback-patterns.mjs';
 import { ownExpectation, saveExpectation } from './expectations.mjs';
@@ -130,6 +130,7 @@ export function createWorker(overrides = {}) {
         if (!route) throw notFound();
         const [pattern, methods, action] = route;
         if (request.method !== 'OPTIONS' && !action.startsWith('editor')) logTraffic(request, action);
+        if (blockedAgent(request)) return withCors(json({ error: { code: 'FORBIDDEN', message: 'Automated clients are not allowed.' } }, 403, { 'Cache-Control': 'no-store' }), origin);
         if (request.method === 'OPTIONS') return withCors(new Response(null, { status: 204, headers: {
           'Access-Control-Allow-Methods': methods.join(', '), 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Feedback-Key',
           'Access-Control-Max-Age': '600', 'Cache-Control': 'no-store',
