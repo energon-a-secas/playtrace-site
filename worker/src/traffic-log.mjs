@@ -18,3 +18,11 @@ export function trafficLine(request, action) {
 export function logTraffic(request, action) {
   try { console.log(JSON.stringify(trafficLine(request, action))); } catch { /* logging never fails a request */ }
 }
+
+// Headless scraping browsers that walked the whole API from hosting networks
+// in Dec 2026 (Workers Logs: ~1.5k requests in 2 days, many ASNs). They are
+// refused before any cache or D1 read.
+const blockedAgents = /Lightpanda/i;
+export function blockedAgent(request) {
+  return blockedAgents.test(request.headers.get('User-Agent') || '');
+}
