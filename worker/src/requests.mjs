@@ -1,7 +1,7 @@
-import { exactKeys, invalid, notFound, ApiError } from './http.mjs';
+import { exactKeys, invalid, notFound } from './http.mjs';
 import { getGame, query } from './store.mjs';
 import { guestIdentity } from './feedback.mjs';
-import { hmac, take } from './limits.mjs';
+import { guestWriteLimit } from './limits.mjs';
 import { text, httpsUrl } from './validation.mjs';
 
 export async function submitChange(db, env, request, gameId, body, deps) {
@@ -10,14 +10,7 @@ export async function submitChange(db, env, request, gameId, body, deps) {
   if (!['image', 'details', 'media', 'removal', 'other'].includes(body.kind)) throw invalid();
   text(body.body, 1500, 12); httpsUrl(body.suggestedUrl, true);
   const reporter = await guestIdentity(request, env);
-  const ip = request.headers.get('CF-Connecting-IP');
-  if (!ip || !/^[\da-fA-F:.]{1,64}$/.test(ip)) throw invalid('This request could not be verified.');
-  const now = Math.floor(deps.now() / 1000), hour = Math.floor(now / 3600), expires = (hour + 1) * 3600;
-  const network = await hmac(env.RATE_LIMIT_SECRET, `change:${new Date(deps.now()).toISOString().slice(0, 10)}:${ip}`);
-  await query(db, 'DELETE FROM rate_limits WHERE expires_at<=?', now).run();
-  for (const [key, limit] of [[`change-browser:${reporter}:${hour}`, 5], [`change-network:${network}:${hour}`, 20]]) {
-    if (!await take(db, key, limit, expires, now)) throw new ApiError('RATE_LIMITED', 'Your earlier requests are saved. Please wait before sending another.', 429, expires - now);
-  }
+  await guestWriteLimit(db, env, request, reporter, 'change', { browser: 5, network: 20 }, deps.now(), 'Your earlier requests are saved. Please wait before sending another.');
   const id = crypto.randomUUID();
   const row = await query(db, `INSERT INTO change_requests(id,game_id,kind,body,suggested_url,reporter_hash,created_at)
     SELECT ?,id,?,?,?,?,? FROM games WHERE id=? AND status='published'

@@ -1,4 +1,5 @@
 import { updateQuery } from './neorgon-navigation.js';
+import { directGame, directPost, MAKER_NAME } from './maker-submissions.js';
 import { DEFAULT_CATEGORIES, validCategoryId, validateCategories } from './categories.js';
 
 export const categories = DEFAULT_CATEGORIES.map(category=>category.id);
@@ -69,6 +70,11 @@ function redditPost(url, id) {
   if (value.hostname !== 'www.reddit.com' || value.port || value.search || value.hash
     || !new RegExp(`^/r/aigamedev/comments/${id}/(?:[^/]+/)?$`, 'i').test(value.pathname)) throw new Error('Invalid Reddit source');
   return value.href;
+}
+// A game sent by its maker links to its own page, never to a Reddit post.
+function sourcePost(post, game) {
+  if (directPost(post.id) !== directGame(game.id)) throw new Error('Mixed source posts');
+  return directPost(post.id) ? safeUrl(post.url) : redditPost(post.url, post.id);
 }
 export function validateSteam(steam, projectUrl) {
   if (!steam || !/^[1-9]\d{0,9}$/.test(steam.appId) || steam.url !== `https://store.steampowered.com/app/${steam.appId}/`
@@ -166,7 +172,7 @@ export function validateCatalog(value) {
     if (!/^g_[a-z0-9]{5,12}$/.test(game.id) || gameIds.has(game.id)) throw new Error('Duplicate or invalid game');
     gameIds.add(game.id);
     text(game.title, 160); text(game.summary, 600); text(game.author?.name, 80); safeUrl(game.author?.url);
-    if (!/^[A-Za-z0-9_-]{3,32}$/.test(game.author.name)
+    if (directGame(game.id) ? !MAKER_NAME.test(game.author.name) : !/^[A-Za-z0-9_-]{3,32}$/.test(game.author.name)
       || game.author.url.toLowerCase() !== `https://www.reddit.com/user/${game.author.name.toLowerCase()}/`) throw new Error('Invalid source author');
     if (!categoryOptions.some(category=>category.id===game.category) || !stages.includes(game.stage)) throw new Error('Invalid game category');
     if (!Array.isArray(game.tags) || game.tags.length > 12 || !Array.isArray(game.platforms) || game.platforms.length > 8) throw new Error('Invalid game tags');
@@ -182,7 +188,7 @@ export function validateCatalog(value) {
     if (!Array.isArray(game.posts) || !game.posts.length) throw new Error('Missing provenance');
     game.posts.forEach(post => {
       if (typeof post.id !== 'string' || !/^[a-z0-9]{5,12}$/.test(post.id) || postIds.has(post.id)) throw new Error('Duplicate or invalid source post');
-      postIds.add(post.id); redditPost(post.url, post.id); text(post.title, 400); text(post.author, 80); date(post.createdAt); text(post.excerpt, 600, true);
+      postIds.add(post.id); sourcePost(post, game); text(post.title, 400); text(post.author, 80); date(post.createdAt); text(post.excerpt, 600, true);
       if (post.author.toLowerCase() !== game.author.name.toLowerCase()) throw new Error('Mismatched source author');
       if (!['showcase', 'update', 'release'].includes(post.kind)) throw new Error('Invalid source kind');
       if (post.assets !== undefined) validateAssets(post.assets);

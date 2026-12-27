@@ -1,3 +1,4 @@
+import { makerLabel } from './maker-submissions.js';
 import { request } from './api.js';
 import { editKey } from './guest-key.js';
 import { $, escHtml as e } from './utils.js';
@@ -23,7 +24,7 @@ function gameOptions(){
   const form=forms.find(form=>form.id===$('researchFormSelect').value);
   const matching=games.filter(game=>!form?.gameId||form.gameId===game.id);
   const selected=form?.gameId||$('researchGame').value||params.get('game')||'';
-  picker.setOptions(matching.map(game=>({value:game.id,label:game.title,description:`u/${game.author.name}`})),selected);
+  picker.setOptions(matching.map(game=>({value:game.id,label:game.title,description:makerLabel(game)})),selected);
   $('researchGameCount').textContent=`${matching.length.toLocaleString()} projects available`;
 }
 function selectedGame(){

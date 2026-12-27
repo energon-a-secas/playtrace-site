@@ -31,6 +31,7 @@ export class TestDB {
     this.sql.exec(readFileSync(new URL('../migrations/0018_post_research.sql', import.meta.url), 'utf8'));
     this.sql.exec(readFileSync(new URL('../migrations/0019_engagement_history.sql', import.meta.url), 'utf8'));
     this.sql.exec(readFileSync(new URL('../migrations/0020_read_budget_indexes.sql', import.meta.url), 'utf8'));
+    this.sql.exec(readFileSync(new URL('../migrations/0021_game_submissions.sql', import.meta.url), 'utf8'));
   }
   prepare(sql) {
     const db = this;

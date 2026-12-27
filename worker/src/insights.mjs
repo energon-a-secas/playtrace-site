@@ -1,3 +1,4 @@
+import { directPost } from '../../js/maker-submissions.js';
 import { readBytes } from './http.mjs';
 import { archiveJson } from './references.mjs';
 import { siteFeedbackSample } from './feedback-evidence.mjs';
@@ -97,7 +98,7 @@ export async function feedbackReview(game,since,env,deps,batch=null){
   let sample;
   if(batch){if(!validFeedbackBatch(batch,game,since,deps.now()))throw new Error('Archive snapshot does not match this project and time window.');sample=batch;}
   else{
-    const posts=[...game.posts].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,10),rows=[],until=new Date(deps.now()).toISOString();
+    const posts=game.posts.filter(post=>!directPost(post.id)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,10),rows=[],until=new Date(deps.now()).toISOString();
     for(const post of posts){
       const params=new URLSearchParams({link_id:post.id,subreddit:'aigamedev',after:since,before:until,sort:'desc',limit:'auto'});
       rows.push(...await archiveJson(`comments/search?${params}`,deps));if(post!==posts.at(-1))await deps.sleep(250);

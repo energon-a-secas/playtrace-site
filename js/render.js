@@ -1,3 +1,4 @@
+import { makerLabel, directGame } from './maker-submissions.js';
 import { state } from './state.js';
 import { categoryChoices, categoryLabel, sourceHeadline, sourceOnlySummary, projectPlatforms, selectGames, collectionPulse, label, dateLabel, money } from './collection.js';
 import { CONFIG } from './config.js';
@@ -16,7 +17,7 @@ const sourceLink = (url, text, className = 'text-link') => `<a class="${classNam
 
 function image(game, priority = false) {
   const url = game.preview.posterUrl || (game.preview.kind === 'image' ? game.preview.url : null);
-  return `<div class="game-image${url ? '' : ' game-image--missing'}" data-preview-kind="${e(game.preview.kind)}">${url ? `<img src="${e(url)}" alt="${e(game.preview.alt || game.title)}" width="640" height="400" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">` : ''}<span class="image-fallback">Preview on the original post ${arrow}</span></div>`;
+  return `<div class="game-image${url ? '' : ' game-image--missing'}" data-preview-kind="${e(game.preview.kind)}">${url ? `<img src="${e(url)}" alt="${e(game.preview.alt || game.title)}" width="640" height="400" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">` : ''}<span class="image-fallback">${directGame(game.id) ? 'No preview yet' : `Preview on the original post ${arrow}`}</span></div>`;
 }
 
 let optionsGames;
@@ -76,7 +77,7 @@ export function render() {
   }
   $('emptyReset').hidden = !filtered;
   $('authorContext').hidden = !state.author;
-  $('authorContext').textContent = state.author ? `Following the work of u/${state.author}. Each project keeps its own source timeline.` : '';
+  $('authorContext').textContent = state.author ? `Following the work of ${makerLabel(state.games.find(game => game.author.name.toLowerCase() === state.author.toLowerCase()) || { author: state.author })}. Each project keeps its own source timeline.` : '';
   $('followingFilter').setAttribute('aria-pressed', String(state.following));
   $('followingCount').hidden = !state.follows.length; $('followingCount').textContent = String(state.follows.length);
   if (state.loaded) renderOverview();
@@ -90,7 +91,7 @@ function card(game) {
   const availability = playLink(game) + (price ? `<span class="card-price">${e(price)}</span>` : '');
   const latest = [...game.posts].sort((a,b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))[0];
   return `<li><article class="collection-item"><div class="collection-item__preview">${image(game)}<span class="preview-label">Check Project</span><button type="button" class="card-favorite favorite-star" data-favorite="${e(game.id)}" aria-label="${state.follows.includes(game.id) ? 'Remove from' : 'Save to'} favorites: ${e(game.title)}" aria-pressed="${state.follows.includes(game.id)}" title="Save to favorites">${icon('star')}</button>${state.isAdmin ? `<button type="button" class="card-edit" data-edit-project="${e(game.id)}" aria-label="Edit project: ${e(game.title)}" title="Edit project">${icon('edit')}<span>Edit</span></button>` : ''}</div>
-    <div class="collection-item__body"><div class="game-meta"><button class="genre-chip" type="button" data-category="${e(game.category)}" aria-label="Filter by ${e(genre(game.category))}">${e(genre(game.category))}</button>${stageBadge(game)}</div><h3><a class="card-open" href="${projectPath(game)}" data-item="${e(game.id)}" aria-label="Explore ${e(game.title)}">${e(game.title)}</a></h3><div class="card-byline"><button class="maker-link" type="button" data-author="${e(game.author.name)}">by u/${e(game.author.name)}</button><time datetime="${e(game.updatedAt)}">${e(dateLabel(game.updatedAt))}</time></div>${headline ? `<p class="project-headline collection-item__headline">${e(headline)}</p>` : ''}${sourceOnlySummary(game) ? '' : `<p class="collection-item__description">${e(game.summary)}</p>`}<p class="card-update"><span>${linkBroken(game) ? 'Link needs attention · ' : ''}${game.posts.length > 1 ? `${game.posts.length - 1} ${game.posts.length === 2 ? 'update' : 'updates'}` : 'First post'}</span>${redditScoreBadge(game)}</p><div class="collection-item__foot"><div class="card-store">${availability}</div><a class="card-shortcut brand-action" data-brand="reddit" href="${e(latest.url)}" target="_blank" rel="noopener noreferrer" aria-label="Latest Reddit post for ${e(game.title)} (opens in a new tab)" title="Latest Reddit post">${icon('reddit')}</a></div></div></article></li>`;
+    <div class="collection-item__body"><div class="game-meta"><button class="genre-chip" type="button" data-category="${e(game.category)}" aria-label="Filter by ${e(genre(game.category))}">${e(genre(game.category))}</button>${stageBadge(game)}</div><h3><a class="card-open" href="${projectPath(game)}" data-item="${e(game.id)}" aria-label="Explore ${e(game.title)}">${e(game.title)}</a></h3><div class="card-byline"><button class="maker-link" type="button" data-author="${e(game.author.name)}">by ${e(makerLabel(game))}</button><time datetime="${e(game.updatedAt)}">${e(dateLabel(game.updatedAt))}</time></div>${headline ? `<p class="project-headline collection-item__headline">${e(headline)}</p>` : ''}${sourceOnlySummary(game) ? '' : `<p class="collection-item__description">${e(game.summary)}</p>`}<p class="card-update"><span>${linkBroken(game) ? 'Link needs attention · ' : ''}${game.posts.length > 1 ? `${game.posts.length - 1} ${game.posts.length === 2 ? 'update' : 'updates'}` : directGame(game.id) ? 'Added by its maker' : 'First post'}</span>${redditScoreBadge(game)}</p><div class="collection-item__foot"><div class="card-store">${availability}</div>${directGame(game.id) ? '' : `<a class="card-shortcut brand-action" data-brand="reddit" href="${e(latest.url)}" target="_blank" rel="noopener noreferrer" aria-label="Latest Reddit post for ${e(game.title)} (opens in a new tab)" title="Latest Reddit post">${icon('reddit')}</a>`}</div></div></article></li>`;
 }
 
 function renderOverview() {
@@ -131,11 +132,12 @@ export function renderDetail(game) {
   if (game.repositoryUrl) $('projectRepository').href = game.repositoryUrl; else $('projectRepository').removeAttribute('href');
   $('itemDialogMedia').innerHTML = image(game);
   $('itemDialogCategory').textContent = `${genre(game.category)} · ${label(game.stage)}${game.reviewStatus === 'source-described' ? ' · Source-described' : ''}`;
-  $('itemDialogAuthor').innerHTML = `Shared by <button class="text-button" type="button" data-author="${e(game.author.name)}">u/${e(game.author.name)}</button>`;
+  $('itemDialogAuthor').innerHTML = `Shared by <button class="text-button" type="button" data-author="${e(game.author.name)}">${e(makerLabel(game))}</button>`;
   $('itemDialogDescription').hidden = Boolean(sourceHeadline(game)) && sourceOnlySummary(game);
   $('itemDialogFacts').innerHTML = `<div><dt>First shared</dt><dd>${e(dateLabel(game.firstSeenAt))}</dd></div><div><dt>Latest update</dt><dd>${e(dateLabel(game.updatedAt))}</dd></div>${game.distribution ? `<div><dt>Project platform</dt><dd>${sourceLink(game.distribution.url, game.distribution.label)}</dd></div>` : ''}${game.platforms.length ? `<div><dt>Runs on</dt><dd>${e(game.platforms.join(', '))}</dd></div>` : ''}`;
   $('itemDialogTags').innerHTML = (game.distribution ? `<li class="platform-badge">${icon(game.distribution.id)}${e(game.distribution.label)}</li>` : '') + game.tags.map(tag => `<li>${e(tag)}</li>`).join('');
   $('itemDialogLinks').innerHTML = playLink(game);
+  $('projectSource').hidden = directGame(game.id);
   $('projectSource').href = [...game.posts].sort((a,b)=>b.createdAt.localeCompare(a.createdAt))[0].url;
   $('projectSource').dataset.brand = 'reddit'; $('projectSource').classList.add('brand-action');
   $('projectSource').innerHTML = `${icon('reddit')}<span class="project-icon__label" aria-hidden="true">Latest Reddit post</span>`;

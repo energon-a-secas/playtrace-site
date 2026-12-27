@@ -1,3 +1,4 @@
+import { makerLabel } from './maker-submissions.js';
 import { escHtml as e } from './utils.js';
 import { stalledNotice } from './freshness.js';
 import { dateLabel } from './collection.js';
@@ -133,7 +134,7 @@ function paintEvidence(){
     }
   }
   rows.sort((a,b)=>b.post.at.localeCompare(a.post.at));
-  $('insightSources').innerHTML=rows.slice(0,evidenceLimit).map(({game,post,quote})=>`<li><${publicView?'h4':'h5'}><a href="${projectPath(game)}" target="_blank" rel="noopener noreferrer">${e(game.title)} ↗</a></${publicView?'h4':'h5'}><small>u/${e(game.author)} · ${e(dateLabel(post.at))} · ${e(post.coverage.replaceAll('-',' '))}${post.editedAt?' · Source edited':''}</small>${quote?`<blockquote>“${e(quote.text)}”</blockquote>`:''}<a class="text-link" href="${e(quote?.url||post.url)}" target="_blank" rel="noopener noreferrer">${quote?.url?'Classification source':'Original Reddit post'} ↗</a></li>`).join('')||'<li>No matching sources.</li>';
+  $('insightSources').innerHTML=rows.slice(0,evidenceLimit).map(({game,post,quote})=>`<li><${publicView?'h4':'h5'}><a href="${projectPath(game)}" target="_blank" rel="noopener noreferrer">${e(game.title)} ↗</a></${publicView?'h4':'h5'}><small>${e(makerLabel(game))} · ${e(dateLabel(post.at))} · ${e(post.coverage.replaceAll('-',' '))}${post.editedAt?' · Source edited':''}</small>${quote?`<blockquote>“${e(quote.text)}”</blockquote>`:''}<a class="text-link" href="${e(quote?.url||post.url)}" target="_blank" rel="noopener noreferrer">${quote?.url?'Classification source':'Original Reddit post'} ↗</a></li>`).join('')||'<li>No matching sources.</li>';
   $('sourceCount').textContent=`${Math.min(evidenceLimit,rows.length)} of ${n(rows.length)} matching source records${selectedPeriod?' · '+selectedPeriod:''}`;$('moreInsightSources').hidden=rows.length<=evidenceLimit;
   if($('clearTrendPeriod'))$('clearTrendPeriod').hidden=!selectedPeriod;
 }

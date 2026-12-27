@@ -1,3 +1,4 @@
+import { makerLabel } from './maker-submissions.js';
 import { escHtml as e } from './utils.js';
 import { safeUrl, distributionFor } from './collection.js';
 import { projectPath } from './project-url.js';
@@ -37,7 +38,7 @@ export function highlightPanels(items, editorPick = null) {
         <div class="showcase-art">${url ? `<img src="${e(url)}" alt="" width="720" height="960" decoding="async" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} referrerpolicy="no-referrer">` : ''}</div>
         <div class="showcase-caption">
           ${editorial ? '<span class="showcase-editor-label">Editor’s pick</span>' : ''}
-          <span class="showcase-maker">u/${e(game.author.name)}</span>
+          <span class="showcase-maker">${e(makerLabel(game))}</span>
           <h3 id="highlight-${e(game.id)}">${e(game.title)}</h3>
           <div class="showcase-actions">
             <a class="showcase-project" href="${projectPath(game)}" aria-label="Check Project: ${e(game.title)}"><span class="showcase-action-face">Check Project</span></a>

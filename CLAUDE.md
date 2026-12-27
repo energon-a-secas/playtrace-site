@@ -41,6 +41,9 @@ Then open http://localhost:8900. It must be served over HTTP: the app is ES modu
 | `js/project-extras.js` | 73 | `loadExtras`, `closeExtras`, `openQuickImage`, `bindExtras` |
 | `js/showcase-motion.js` | 68 | `bindShowcase` |
 | `js/highlight-view.js` | 66 | `highlightImageHints`, `highlightPanels`, `updateHighlightPanels` |
+| `js/submit.js` | 46 | none |
+| `js/admin-submissions.js` | 41 | `resetSubmissions`, `loadSubmissions`, `initSubmissions` |
+| `js/maker-submissions.js` | 15 | `directPost`, `directGame`, `makerLabel`, `submissionPlatforms`, `submissionLimits` |
 | `js/admin-highlights.js` | 64 | `resetHighlights`, `loadHighlightsAdmin`, `initHighlights` |
 | `js/insight-evidence.js` | 61 | `artRules`, `extractMentions`, `modelReleases` |
 | `js/research-schema.js` | 59 | `researchCategories`, `defaultQuestions`, `builtInQuestionnaires`, `validQuestions`, `validAnswers` |
@@ -122,6 +125,8 @@ Vendored from `packages/neorgon-ui/`, never edit in place; run the sync script i
 - Browse and Feedback load `/data/browse-catalog.json`, not the full export: those records have `partial: true`, empty post excerpts no media and shortened descriptions until `completeProject` fills them from `/data/games/<id>.json` (`js/search-text.js` loads the full descriptions when a search starts). A field that cards, search or sorting need must not be dropped in `js/catalog-compact.js`. `public-catalog.json` still has to be published, because the outage rebuild reads it.
 
 - `scripts/landing-pages.mjs` writes the genre and platform pages (`/games/horror/`, `/games/browser/`) and `feed.xml`; a page appears once it has five games. The deploy job sends addresses that are new since the last publish to IndexNow (`scripts/search-updates.mjs`); the key in the repository is public by design.
+
+- Games sent through `/submit/` have no Reddit post. Their post ID is `pt` plus ten characters, `author.url` is the game's own link, and `makerLabel` in `js/maker-submissions.js` decides whether a name gets the `u/` prefix. Anything that asks a Reddit archive about posts must leave these IDs out. The site validates every catalogue page, so publish the site before a worker change that adds a new record shape.
 
 TODO: other non-obvious failures. What broke here before, what looks wrong but is deliberate, what a reasonable change would break.
 

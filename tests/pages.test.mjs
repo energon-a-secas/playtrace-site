@@ -8,6 +8,7 @@ import { fixtureGame,fixtureCatalog } from '../worker/tests/helpers.mjs';
 import { gameStructuredData } from '../js/game-page-view.js';
 import { playLabel } from '../js/icons.js';
 import { validateCatalog } from '../js/collection.js';
+import { submittedGame } from '../worker/src/submissions.mjs';
 
 test('static game pages include their content, unique metadata and safe JSON without publishing private files',async()=>{
  const out=await mkdtemp(path.join(os.tmpdir(),'playtrace-build-'));
@@ -61,5 +62,21 @@ test('merged histories publish canonical redirect pages without duplicating sear
   assert.match(html,/src="\/js\/alias-redirect.js\?v=/);assert.doesNotMatch(await readFile(path.join(out,'sitemap.xml'),'utf8'),/g_older1/);
   for(const aliases of [['../bad'],['g_abc12'],['g_older1','g_older1']])assert.throws(()=>validateCatalog(fixtureCatalog([{...game,aliases}])));
   assert.throws(()=>validateCatalog(fixtureCatalog([game,{...fixtureGame('other1'),aliases:['g_older1']}])));
+ }finally{await rm(out,{recursive:true,force:true});}
+});
+
+test('a submitted game gets an indexable page that credits its maker and never points to Reddit',async()=>{
+ const out=await mkdtemp(path.join(os.tmpdir(),'playtrace-maker-'));
+ try{
+  const game=submittedGame({id:'0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',title:'Lantern Keep',maker:'Blue Fox Games',project_url:'https://bluefox.itch.io/lantern-keep',
+   details_json:JSON.stringify({summary:'Light lanterns to hold back the dark while you explore a small island.',aiUse:'Claude wrote the code.',category:'puzzle',stage:'playable',platforms:['Browser']})},'2026-10-10T12:00:00.000Z');
+  assert.equal(game.id,'g_pt0a1b2c3d4e');
+  await buildSite({catalog:fixtureCatalog([fixtureGame(),game]),out});
+  const html=await readFile(path.join(out,'games',game.id,'index.html'),'utf8'),record=html.slice(html.indexOf('id="gameContent"'),html.indexOf('id="gameData"'));
+  assert.match(record,/>Blue Fox Games<\/a>/);assert.match(record,/How AI helped: Claude wrote the code\./);assert.doesNotMatch(record.slice(0,record.indexOf('game-page-related')),/u\/Blue|reddit/i);
+  assert.match(html,/name="robots" content="index, follow"/);
+  const form=await readFile(path.join(out,'submit/index.html'),'utf8');
+  assert.match(form,/<option value="">Choose…<\/option><option value="action">Action<\/option>/);assert.match(form,/rel="canonical" href="https:\/\/playtrace\.neorgon\.com\/submit\/"/);
+  assert.throws(()=>validateCatalog(fixtureCatalog([{...game,posts:[{...game.posts[0],id:'abc12'}]}])));
  }finally{await rm(out,{recursive:true,force:true});}
 });

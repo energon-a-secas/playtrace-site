@@ -1,3 +1,4 @@
+import { directPost } from '../../js/maker-submissions.js';
 import { query, getGame } from './store.mjs';
 import { readBytes } from './http.mjs';
 import { decodeEntities } from './archive.mjs';
@@ -52,8 +53,8 @@ export async function archiveJson(path, deps, { maxAttempts = 2 } = {}) {
   }
 }
 export async function refreshReferences(db, gameId, deps) {
-  const game = await getGame(db, gameId), ids = [...game.posts].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,25).map(post=>post.id);
-  const raw = await archiveJson(`posts/ids?ids=${ids.join(',')}`, deps);
+  const game = await getGame(db, gameId), ids = [...game.posts].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,25).map(post=>post.id).filter(id=>!directPost(id));
+  const raw = ids.length ? await archiveJson(`posts/ids?ids=${ids.join(',')}`, deps) : [];
   const refs = raw.filter(post => ids.includes(post.id) && post.author?.toLowerCase() === game.author.name.toLowerCase() && !/^\[(removed|deleted)\]$/.test(post.selftext || '')).sort((a,b)=>a.created_utc-b.created_utc).flatMap(extractReferences);
   const linkedIds = [...new Set(refs.map(ref=>ref.postId).filter(Boolean))].slice(0,30);
   if (linkedIds.length) {

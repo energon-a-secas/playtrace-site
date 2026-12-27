@@ -1,6 +1,7 @@
 import { exactKeys, invalid } from './http.mjs';
 import { validateAssets } from './assets.mjs';
 import { REVIEWED_UNLABELED } from './source-policy.mjs';
+import { directPost, MAKER_NAME, MAKER_SUBMISSION } from '../../js/maker-submissions.js';
 import { DEFAULT_CATEGORIES, validateCategories } from '../../js/categories.js';
 
 export const GAME_ID = /^g_[a-z0-9]{5,12}$/;
@@ -45,10 +46,13 @@ function stringList(value, maxItems, maxLength) {
 export function validatePost(post, author) {
   exactKeys(post, ['id', 'url', 'title', 'author', 'createdAt', 'kind', 'excerpt', ...(Object.hasOwn(post || {}, 'assets') ? ['assets'] : []), ...(Object.hasOwn(post || {}, 'flair') ? ['flair'] : []), ...(Object.hasOwn(post || {}, 'inclusion') ? ['inclusion'] : [])]);
   if (post.flair !== undefined && post.flair !== null) text(post.flair, 100);
-  if (post.inclusion !== undefined && (post.inclusion !== REVIEWED_UNLABELED || post.flair !== null)) throw invalid();
+  const direct = directPost(post.id);
+  if (direct !== (post.inclusion === MAKER_SUBMISSION)) throw invalid();
+  if (post.inclusion !== undefined && (![REVIEWED_UNLABELED, MAKER_SUBMISSION].includes(post.inclusion) || post.flair !== null)) throw invalid();
   if (post.assets !== undefined) validateAssets(post.assets);
-  if (typeof post.id !== 'string' || typeof post.author !== 'string' || !POST_ID.test(post.id) || !AUTHOR.test(post.author) || post.author.toLowerCase() !== author.toLowerCase()) throw invalid();
-  if (post.url !== sourceUrl(post.id)) throw invalid('Source posts must use their canonical Reddit URL.');
+  if (typeof post.id !== 'string' || typeof post.author !== 'string' || !POST_ID.test(post.id) || !(direct ? MAKER_NAME : AUTHOR).test(post.author) || post.author.toLowerCase() !== author.toLowerCase()) throw invalid();
+  if (direct) httpsUrl(post.url);
+  else if (post.url !== sourceUrl(post.id)) throw invalid('Source posts must use their canonical Reddit URL.');
   text(post.title, 300); text(post.excerpt, 600, 0); iso(post.createdAt);
   if (!['showcase', 'update', 'release'].includes(post.kind)) throw invalid();
 }
@@ -63,13 +67,18 @@ export function validateGame(game, categoryOptions = DEFAULT_CATEGORIES) {
   if (typeof game.id !== 'string' || !GAME_ID.test(game.id)) throw invalid();
   text(game.title, 160); text(game.summary, 600);
   exactKeys(game.author, ['name', 'url']);
-  if (typeof game.author.name !== 'string' || !AUTHOR.test(game.author.name) || game.author.name.toLowerCase() === 'automoderator' ||
+  if (directPost(game.id.slice(2))) {
+    if (typeof game.author.name !== 'string' || !MAKER_NAME.test(game.author.name)) throw invalid();
+    httpsUrl(game.author.url);
+  } else if (typeof game.author.name !== 'string' || !AUTHOR.test(game.author.name) || game.author.name.toLowerCase() === 'automoderator' ||
     game.author.url !== `https://www.reddit.com/user/${game.author.name}/`) throw invalid();
   if (!categoryOptions.some(category=>category.id===game.category) || !STAGES.includes(game.stage)) throw invalid();
   stringList(game.tags, 12, 40); stringList(game.platforms, 8, 40);
   httpsUrl(game.projectUrl, true); iso(game.firstSeenAt); iso(game.updatedAt);
   if (!Array.isArray(game.posts) || game.posts.length < 1 || game.posts.length > 1000) throw invalid();
   game.posts.forEach(post => validatePost(post, game.author.name));
+  // A Reddit account and a submitted maker name are different identities.
+  if (game.posts.some(post => directPost(post.id) !== directPost(game.id.slice(2)))) throw invalid();
   const ordered = [...game.posts].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
   // The source post that first established this ID remains its anchor. Older
   // matching posts can extend the timeline without breaking links or feedback.

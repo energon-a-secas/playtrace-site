@@ -1,3 +1,4 @@
+import { makerLabel } from '../js/maker-submissions.js';
 // Static pages for the ways people look for these games: by genre and by where
 // they can be played. Plain HTML, so search engines read them without scripts.
 import { escHtml as e } from '../js/utils.js';
@@ -43,7 +44,7 @@ export function landingContent(page,pages,catalog){
   const ready=page.games.filter(playable).length,shown=page.games.slice(0,LIMIT);
   const newest=page.games.reduce((max,game)=>game.updatedAt>max?game.updatedAt:max,'');
   const cards=shown.map((game,index)=>`<li>${previewUrl(game)?`<img src="${e(previewUrl(game))}" alt="" width="480" height="270" ${index<3?'':'loading="lazy" '}decoding="async" referrerpolicy="no-referrer">`:'<span class="landing-blank" aria-hidden="true"></span>'}
-    <h2><a href="${projectPath(game)}">${e(game.title)}</a></h2><small>u/${e(game.author.name)} · ${e([page.genre?'':categoryLabel(game.category,catalog),label(game.stage),dateLabel(game.updatedAt)].filter(Boolean).join(' · '))}</small>
+    <h2><a href="${projectPath(game)}">${e(game.title)}</a></h2><small>${e(makerLabel(game))} · ${e([page.genre?'':categoryLabel(game.category,catalog),label(game.stage),dateLabel(game.updatedAt)].filter(Boolean).join(' · '))}</small>
     ${sourceOnlySummary(game)?'':`<p>${e(short(game.summary))}</p>`}${playable(game)?playLink(game):''}</li>`).join('');
   return `<nav class="game-breadcrumb" aria-label="Breadcrumb"><a href="/games/">Game directory</a><span aria-hidden="true">/</span><span>${e(page.name)}</span></nav>
     <h1>${e(page.title)}</h1><p class="landing-intro">${page.games.length} projects${ready&&ready<page.games.length?`, ${ready} with a playable build`:''}. ${e(page.intro)} Latest update ${e(dateLabel(newest))}.</p>
@@ -59,6 +60,6 @@ export function landingSchema(page){
 }
 // Newest projects for feed readers and the services that follow feeds.
 export function atomFeed(games,updated){
-  const entries=games.slice(0,40).map(game=>`<entry><id>${origin}${projectPath(game)}</id><title>${e(game.title)}</title><link href="${origin}${projectPath(game)}"/><published>${game.firstSeenAt}</published><updated>${game.updatedAt}</updated><author><name>u/${e(game.author.name)}</name></author><summary>${e(short(game.summary))}</summary></entry>`).join('');
+  const entries=games.slice(0,40).map(game=>`<entry><id>${origin}${projectPath(game)}</id><title>${e(game.title)}</title><link href="${origin}${projectPath(game)}"/><published>${game.firstSeenAt}</published><updated>${game.updatedAt}</updated><author><name>${e(makerLabel(game))}</name></author><summary>${e(short(game.summary))}</summary></entry>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><id>${origin}/</id><title>Playtrace: games made with AI</title><subtitle>New projects and updates from the r/aigamedev community</subtitle><link href="${origin}/"/><link rel="self" type="application/atom+xml" href="${origin}/feed.xml"/><updated>${updated}</updated>${entries}</feed>\n`;
 }

@@ -1,4 +1,4 @@
-import { ApiError, challengeFailed, unavailable, strongSecret } from './http.mjs';
+import { ApiError, invalid, challengeFailed, unavailable, strongSecret } from './http.mjs';
 import { query } from './store.mjs';
 
 const encode = new TextEncoder();
@@ -35,6 +35,17 @@ export async function mutationLimit(db, env, subject, request, kind, nowMs) {
   await query(db, 'DELETE FROM rate_limits WHERE expires_at<=?', now).run();
   for (const [key, limit] of buckets) {
     if (!await take(db, key, limit, expires, now)) throw new ApiError('RATE_LIMITED', 'Please wait before trying again.', 429, expires - now);
+  }
+}
+// Hourly limits for forms that need no account: one bucket per browser and one per network.
+export async function guestWriteLimit(db, env, request, reporter, scope, { browser, network }, nowMs, message) {
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!ip || !/^[\da-fA-F:.]{1,64}$/.test(ip)) throw invalid('This request could not be verified.');
+  const now = Math.floor(nowMs / 1000), hour = Math.floor(now / 3600), expires = (hour + 1) * 3600;
+  const source = await hmac(env.RATE_LIMIT_SECRET, `${scope}:${new Date(nowMs).toISOString().slice(0, 10)}:${ip}`);
+  await query(db, 'DELETE FROM rate_limits WHERE expires_at<=?', now).run();
+  for (const [key, limit] of [[`${scope}-browser:${reporter}:${hour}`, browser], [`${scope}-network:${source}:${hour}`, network]]) {
+    if (!await take(db, key, limit, expires, now)) throw new ApiError('RATE_LIMITED', message, 429, expires - now);
   }
 }
 export async function verifyChallenge(db, env, token, deps) {

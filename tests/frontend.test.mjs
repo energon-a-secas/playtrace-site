@@ -6,6 +6,7 @@ import * as collection from '../js/collection.js';
 import { redditScoreBadge } from '../js/reddit-score.js';
 import { compactCatalog, expandCatalog } from '../js/catalog-compact.js';
 import { linkBroken } from '../js/link-health.js';
+import { makerLabel, directGame } from '../js/maker-submissions.js';
 import { stalledNotice } from '../js/freshness.js';
 import { feedbackQuestions, feedbackOptions, feedbackExperiences, validChoices } from '../js/feedback-options.js';
 import { createFavoritesStore } from '../js/favorites.js';
@@ -171,7 +172,7 @@ test('same-timestamp catalogue refresh removes missing cards and updates searcha
   globalThis.location = { href: 'https://playtrace.example/' };
   try {
     let makers=[];
-    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: { removalContact: 'https://balise.neorgon.com/report/' }, e: String, linkBroken, stalledNotice, redditScoreBadge, syncMakers:games=>makers=games.map(g=>g.author.name), icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
+    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: { removalContact: 'https://balise.neorgon.com/report/' }, e: String, linkBroken, stalledNotice, redditScoreBadge, makerLabel, directGame, syncMakers:games=>makers=games.map(g=>g.author.name), icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
     renderer.render();
     const removed = state.games[0].id;
     state.games = state.games.filter(game => game.id !== removed);
@@ -199,7 +200,7 @@ test('background catalogue pages preserve visible card nodes while same-timestam
   let replacements = 0, html = '';
   Object.defineProperty($('itemList'), 'innerHTML', { get: () => html, set: value => { replacements++; html = value; } });
   try {
-    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: {}, e: String, linkBroken, stalledNotice, redditScoreBadge, syncMakers:()=>{}, icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
+    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: {}, e: String, linkBroken, stalledNotice, redditScoreBadge, makerLabel, directGame, syncMakers:()=>{}, icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
     renderer.render(); assert.equal(replacements, 1);
     state.games = all; state.catalogPartial = false; state.status = 'ready'; renderer.render();
     assert.equal(replacements, 1, 'Unchanged visible cards retain their existing DOM and focus');

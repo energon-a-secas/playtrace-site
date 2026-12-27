@@ -1,4 +1,6 @@
+import { makerLabel } from './maker-submissions.js';
 import { initPostResearch, loadPostResearch, resetPostResearch } from './admin-post-research.js';
+import { initSubmissions, loadSubmissions, resetSubmissions } from './admin-submissions.js';
 import { initInsights, loadInsights, resetInsights } from './admin-insights.js';
 import { initHighlights, loadHighlightsAdmin, resetHighlights } from './admin-highlights.js';
 import { initCampaign, loadQueue, loadResearchAdmin, resetCampaign } from './admin-campaign.js';
@@ -25,7 +27,7 @@ function clearEditor() {
   for (const id of ['detailsCategory','newCategoryName','addCategory','cancelCategory']) $(id).disabled=false;
 }
 function lock() {
-  resetHighlights(); resetCampaign(); resetInsights(); resetPostResearch(); epoch++; admin = null; checking = false; inboxNumber++; entries = []; nextCursor = null; clearEditor();
+  resetHighlights(); resetCampaign(); resetInsights(); resetPostResearch(); resetSubmissions(); epoch++; admin = null; checking = false; inboxNumber++; entries = []; nextCursor = null; clearEditor();
   $('adminWorkspace').hidden = true; $('adminGate').hidden = false; $('inboxEntries').replaceChildren(); $('adminMembers').replaceChildren();
   $('quizMetricsList').replaceChildren(); $('quizMetricsSummary').textContent='';
 }
@@ -45,11 +47,12 @@ async function privateRequest(path, options = {}) {
 }
 function tab(name) {
   if (name === 'access' && admin?.role !== 'owner') return;
-  for (const panel of ['inbox', 'images', 'quiz', 'queue', 'research', 'highlights', 'access', 'insights', 'postStudy']) $(`${panel}Panel`).hidden = name !== panel;
+  for (const panel of ['inbox', 'submissions', 'images', 'quiz', 'queue', 'research', 'highlights', 'access', 'insights', 'postStudy']) $(`${panel}Panel`).hidden = name !== panel;
   document.querySelectorAll('[data-admin-tab]').forEach(button => {
     if (button.dataset.adminTab === name) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   });
   if (name !== 'images') { frameRun++; $('frameVideo').pause(); }
+  if (name === 'submissions') loadSubmissions();
   if (name === 'insights') loadInsights();
   if (name === 'postStudy') loadPostResearch();
   if (name === 'highlights') loadHighlightsAdmin();
@@ -79,6 +82,7 @@ async function checkAccess() {
     if (current !== epoch) return;
     const id = new URL(location.href).searchParams.get('game');
     if (/^g_[a-z0-9]{5,12}$/.test(id || '')) await openEditor(id);
+    else if (location.hash === '#submissions') tab('submissions');
     else if (location.hash === '#insights') tab('insights');
     else if (location.hash === '#highlights') tab('highlights');
     else if (location.hash === '#queue') tab('queue');
@@ -105,7 +109,7 @@ async function loadGames() {
 function projectOptions() {
   const value = $('adminSearch').value.toLowerCase().trim();
   const matching = games.filter(game => `${game.title} ${game.author.name}`.toLowerCase().includes(value));
-  $('adminProject').innerHTML = '<option value="">Choose a project…</option>' + matching.map(game => `<option value="${e(game.id)}">${e(game.title)} · u/${e(game.author.name)}</option>`).join('');
+  $('adminProject').innerHTML = '<option value="">Choose a project…</option>' + matching.map(game => `<option value="${e(game.id)}">${e(game.title)} · ${e(makerLabel(game))}</option>`).join('');
   if (editing && matching.some(game => game.id === editing.game.id)) $('adminProject').value = editing.game.id;
 }
 async function loadInbox(more = false) {
@@ -297,6 +301,7 @@ async function memberChange(email, enabled) {
 }
 
 initInsights({ request: privateRequest });
+initSubmissions({ request: privateRequest, notice, edit: openEditor });
 initPostResearch({ request: privateRequest });
 initHighlights({ request: privateRequest, games: () => games });
 initCampaign({ request: privateRequest, games: () => games, editing: () => editing });
