@@ -87,7 +87,7 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   // Explicit allowlist: credentials, editorial reports and worker code never enter the artifact.
   await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
   for(const dir of ['css','js','assets'])await cp(path.join(root,dir),path.join(out,dir),{recursive:true,filter:source=>!source.endsWith('.md')});
-  for(const file of await readdir(root))if(/\.(html|png|jpe?g|svg|ico|webmanifest)$/.test(file)||file==='robots.txt')await cp(path.join(root,file),path.join(out,file));
+  for(const file of await readdir(root))if(/\.(html|png|jpe?g|svg|ico|webmanifest)$/.test(file)||['robots.txt','llms.txt'].includes(file))await cp(path.join(root,file),path.join(out,file));
   await mkdir(path.join(out,'data'),{recursive:true});
   await writeFile(path.join(out,'data/public-catalog.json'),JSON.stringify({...checked,snapshotAt}));
   if(insights)await writeFile(path.join(out,'data/community-insights.json'),JSON.stringify(insights));

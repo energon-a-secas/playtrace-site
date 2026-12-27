@@ -45,6 +45,8 @@ html[data-showcase-loading="pending"] .showcase-art img { animation: showcase-im
 .home-invitation-action { grid-column: 2; display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 14px; }
 .home-invitation p { color: var(--pt-text); font: 18px/1.5 var(--pt-body); margin: 0; }
 .home-invitation .btn { white-space: nowrap; min-height: 48px; }
+.home-invitation .btn--secondary { background: var(--pt-paper); color: var(--pt-ink); border-color: var(--pt-control-line); }
+.home-invitation .btn--secondary:hover { background: var(--pt-soft); }
 .home-community-link { color: var(--pt-muted); font: 14px/1.5 var(--pt-body); text-decoration: none; padding-block: 10px; }
 .home-community-link strong { color: var(--pt-ink); font-weight: 600; }
 .home-community-link > span { margin-left: 7px; }

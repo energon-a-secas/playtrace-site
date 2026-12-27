@@ -49,5 +49,5 @@
  .game-page-shortcuts { margin-left: 0; }
  .game-page-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
  .game-page-description { font-size: 16px; }
- .game-page-related ul { grid-template-columns: 1fr; }
+ .game-page-related ul { grid-template-columns: minmax(0,1fr); }
 }

@@ -3,6 +3,7 @@ import { categoryLabel, dateLabel, label, sourceHeadline, sourceOnlySummary, mon
 import { icon, playLink, relatedSteamLink } from './icons.js';
 import { verifiedSteamDemo } from './steam-demo.js';
 import { projectPath } from './project-url.js';
+import { linkBroken } from './link-health.js';
 import { linkCheckMarkup } from './link-check-view.js';
 
 export const previewUrl = game => game.preview.posterUrl || (game.preview.kind === 'image' ? game.preview.url : null);
@@ -46,7 +47,7 @@ export function gamePageContent(game,catalog) {
       <div class="game-page-heading"><div><h1 id="gameTitle">${e(game.title)}</h1>${headline?`<p class="project-headline">${e(headline)}</p>`:''}<p class="game-page-credit">Shared by <a href="/browse/?author=${encodeURIComponent(game.author.name)}">u/${e(game.author.name)}</a> · <time datetime="${game.updatedAt}">${e(dateLabel(game.updatedAt))}</time></p></div><aside class="project-actions" aria-label="Game links and rating">${playLink(game)}<div id="ratingControl" class="rating-control"></div></aside></div>
       <p id="gameActionMessage" class="field__hint" role="status"></p>
       ${game.summary&&!sourceOnlySummary(game)?`<p class="game-page-description">${e(game.summary)}</p>`:''}
-      ${game.availability?.status==='broken'?'<p class="link-health-note">The project link needs attention. Its source history is still available below.</p>':''}
+      ${linkBroken(game)?'<p class="link-health-note">The project link needs attention. Its source history is still available below.</p>':''}
       ${storeFacts(game,catalog)}
       <div id="pageLinkChecks">${linkCheckMarkup(game)}</div>
       ${game.repositoryUrl?`<p><a class="text-link" href="${e(game.repositoryUrl)}" target="_blank" rel="noopener noreferrer">${icon('github')} Source code ↗</a></p>`:''}

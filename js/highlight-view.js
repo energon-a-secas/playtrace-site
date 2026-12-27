@@ -2,6 +2,7 @@ import { escHtml as e } from './utils.js';
 import { safeUrl, distributionFor } from './collection.js';
 import { projectPath } from './project-url.js';
 import { icon } from './icons.js';
+import { linkBroken } from './link-health.js';
 import { demoPlayUrl } from './steam-demo.js';
 
 function selectionFor(items, editorPick) {
@@ -28,7 +29,7 @@ export function highlightPanels(items, editorPick = null) {
     const url = artwork(game);
     const destination = distributionFor(game.projectUrl);
     const demoUrl=demoPlayUrl(game),playText=demoUrl?'Play demo':'Play';
-    const playable = destination && destination.kind !== 'repository' && game.availability?.status !== 'broken'
+    const playable = destination && destination.kind !== 'repository' && !linkBroken(game)
       && (destination.id !== 'steam' || game.steam?.state === 'released' || demoUrl);
     const signature = JSON.stringify([game.title, game.author.name, url, destination?.url, Boolean(playable), demoUrl, Boolean(editorial)]);
     return `<li data-highlight-id="${e(game.id)}" data-highlight-signature="${e(signature)}" style="--panels:${selection.length}"${editorial ? ' class="showcase-editor"' : ''}>
