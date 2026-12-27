@@ -21,6 +21,7 @@ test('static game pages include their content, unique metadata and safe JSON wit
   assert.match(html,/src="\/js\/game-page\.js\?v=[a-f0-9]{12}"/);
   assert.match(await readFile(path.join(out,'js/game-page.js'),'utf8'),/from '\.\/api\.js\?v=[a-f0-9]{12}'/);
   assert.match(await readFile(path.join(out,'sitemap.xml'),'utf8'),/games\/g_abc12/);
+  assert.match(await readFile(path.join(out,'llms.txt'),'utf8'),/^# Playtrace/);
   const sitemap=await readFile(path.join(out,'sitemap.xml'),'utf8');assert.doesNotMatch(sitemap,/\.html/);
   for(const [file,route] of Object.entries(pageRoutes)){
     const page=await readFile(path.join(out,route,'index.html'),'utf8'),legacy=await readFile(path.join(out,file),'utf8');

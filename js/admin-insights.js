@@ -1,4 +1,5 @@
 import { escHtml as e } from './utils.js';
+import { stalledNotice } from './freshness.js';
 import { dateLabel } from './collection.js';
 import { projectPath } from './project-url.js';
 import { modelReleases } from './insight-evidence.js';
@@ -56,7 +57,7 @@ export async function loadInsights(refresh=false){
     data={...head,games};allData=data;usage=null;
     if(!publicView)try{usage=await api('/admin/usage');}catch(error){if(current===run)$('usageInsights').textContent=`Usage counts are unavailable: ${error.message}`;}
     if(current!==run)return;
-    $('insightsContent').hidden=false;$('insightStatus').textContent=`${n(games.length)} projects · evidence read ${dateLabel(data.observedAt)}${publicView?' · Public catalogue evidence':' · Admin view'}`;
+    $('insightsContent').hidden=false;$('insightStatus').textContent=`${n(games.length)} projects · evidence read ${dateLabel(data.observedAt)}${publicView?' · Public catalogue evidence':' · Admin view'}${stalledNotice(data.source)?` · ${stalledNotice(data.source)}`:''}`;
     setValues('trend');setValues('comparison');$('releaseEvent').innerHTML=modelReleases.map((item,i)=>`<option value="${i}">${e(item.name)} · ${item.date}</option>`).join('');$('releaseEvent').value=String(modelReleases.length-1);
     populateScope();applyScope();paintUsage();
     loadFeedbackPatterns($('feedbackPatterns'),api,data.games,data.categories);

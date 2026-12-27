@@ -225,14 +225,33 @@ export function locationForState(url, state) {
     stage: state.stage === 'all' ? '' : state.stage, author: state.author, following: state.following ? '1' : '',
     sort: state.sort === 'newest' ? '' : state.sort, view: state.view, game: state.game });
 }
+const words = value => value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+// Built once per game: joining and lowercasing every record on each keystroke
+// is the slow part of typing in a catalogue of thousands.
+const searchIndex = new WeakMap();
+function searchable(game, catalog) {
+  const genre = categoryLabel(game.category, catalog), saved = searchIndex.get(game);
+  if (saved?.genre === genre) return saved;
+  const text = [game.title, game.summary, game.author.name, game.category, genre, game.distribution?.label || '', ...game.tags, ...game.platforms].join(' ').toLocaleLowerCase();
+  const entry = { genre, text, joined: words(text).join('') };
+  searchIndex.set(game, entry); return entry;
+}
+// Words match in any order. Longer queries also ignore spaces and hyphens, so
+// "rogue like", "rogue-like" and "roguelike" agree; short ones would match
+// letters that only meet across two unrelated words.
+export function searchMatcher(value) {
+  const query = value.trim().toLocaleLowerCase(), terms = words(query), joined = terms.join('');
+  return ({ text, joined: haystack }) => text.includes(query) || (terms.length > 0
+    && (terms.every(term => text.includes(term)) || (joined.length >= 6 && haystack.includes(joined))));
+}
 export function selectGames(games, state) {
-  const query = state.query.trim().toLocaleLowerCase();
+  const query = state.query.trim(), matches = searchMatcher(query);
   const result = games.filter(game => (state.category === 'all' || game.category === state.category)
     && (!state.platform || state.platform === 'all' || (game.distribution?.id || 'unlisted') === state.platform)
     && (state.stage === 'all' || game.stage === state.stage)
     && (!state.author || game.author.name.toLowerCase() === state.author.toLowerCase())
     && (!state.following || state.follows.includes(game.id))
-    && [game.title, game.summary, game.author.name, game.category, categoryLabel(game.category, state.catalog), game.distribution?.label || '', ...game.tags, ...game.platforms].join(' ').toLocaleLowerCase().includes(query));
+    && (!query || matches(searchable(game, state.catalog))));
   if (state.sort === 'name') result.sort((a, b) => a.title.localeCompare(b.title));
   else if (state.sort === 'reddit') result.sort((a, b) => Number(b.redditScore != null) - Number(a.redditScore != null)
     || (b.redditScore?.score ?? 0) - (a.redditScore?.score ?? 0) || b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));

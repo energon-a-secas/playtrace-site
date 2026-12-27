@@ -1,3 +1,4 @@
+import { linkBroken } from '../../js/link-health.js';
 import { query, meta, putMeta } from './store.mjs';
 import { enrichGames } from './steam.mjs';
 import { acquire, release } from './lease.mjs';
@@ -27,7 +28,7 @@ export function chooseHighlights(games, { items = [], excluded = [], recent = []
   const blocked = new Set([...excluded, editorPickId, ...picked.map(item => item.gameId)]);
   const candidates = games.filter(game => !blocked.has(game.id) && game.projectUrl && game.title.length <= 80
     && (game.preview.posterUrl || (game.preview.kind === 'image' && game.preview.url))
-    && game.availability?.status !== 'broken');
+    && !linkBroken(game));
   const used = new Set(picked.map(item => byId.get(item.gameId).author.name.toLowerCase()));
   if (mode === 'community') for (const rank of ranking) {
     const index = candidates.findIndex(game => game.id === rank.gameId && !used.has(game.author.name.toLowerCase()));

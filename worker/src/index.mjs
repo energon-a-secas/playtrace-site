@@ -105,7 +105,7 @@ async function status(env) {
   return { schemaVersion: 1, capabilities: { ratings: feedbackConfigured(env), research: feedbackConfigured(env), catalog: Boolean(head), feedback: feedbackConfigured(env), quiz: feedbackConfigured(env), changeRequests: feedbackConfigured(env), admin: adminConfigured(env), steam: Boolean(env.DB), signals: protection !== 'unconfigured',
     following: accountConfigured(env), ingestion: ingestionConfigured(env), mediaStorage: mediaConfigured(env) && strongSecret(env.OPERATOR_TOKEN) },
   ingestion: { state: !ingestionConfigured(env) ? 'unconfigured' : ing?.state || 'never',
-    lastAttemptAt: ing?.lastAttemptAt || null, lastSuccessAt: ing?.lastSuccessAt || null, coverageThrough: ing?.coverageThrough || null },
+    lastAttemptAt: ing?.lastAttemptAt || null, lastSuccessAt: ing?.lastSuccessAt || null, coverageThrough: ing?.coverageThrough || null, errorCode: ing?.errorCode || null },
   history: { state: !ingestionConfigured(env) ? 'unconfigured' : history?.state || 'never', communityCreatedAt: COMMUNITY_CREATED_AT,
     startedAt: history?.startedAt || null, scannedThrough: history?.scannedThrough || null,
     completedThrough: history?.state === 'ok' ? history.coverageThrough : null,

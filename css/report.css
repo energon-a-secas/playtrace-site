@@ -364,6 +364,7 @@ dialog.dialog { background: var(--pt-paper); color: var(--pt-text); border: 1px 
 
 /* Public conversation and a growing archive. */
 .archive-status { color: var(--text-muted); font-size: .875rem; line-height: 1.6; max-width: 75ch; margin: -6px 0 22px; }
+.archive-status--stalled { color: var(--pt-ink); font-weight: 600; }
 .collection-more { display: grid; justify-items: center; gap: 12px; padding: 32px 0 8px; }
 .collection-more p { color: var(--text-muted); font-size: .875rem; }
 .project-feedback { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--border); }

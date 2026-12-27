@@ -88,6 +88,7 @@ Then open http://localhost:8900. It must be served over HTTP: the app is ES modu
 | `js/catalog-snapshot.js` | 12 | `loadPublicSnapshot` |
 | `js/missing-game.js` | 11 | none |
 | `js/config.js` | 10 | `CONFIG` |
+| `js/freshness.js` | 11 | `STALLED_AFTER_MS`, `stalledNotice` |
 | `js/alias-redirect.js` | 9 | none |
 | `js/page-redirect.js` | 9 | none |
 | `js/expectation-options.js` | 8 | `interestOptions`, `expectationOptions`, `expectationTotals` |

@@ -1,4 +1,5 @@
 import { escHtml as e } from './utils.js';
+import { linkBroken } from './link-health.js';
 import { demoPlayUrl, verifiedSteamDemo } from './steam-demo.js';
 
 const paths = {
@@ -14,7 +15,7 @@ export function icon(name) {
     : `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.website}</svg>`;
 }
 export function playLabel(game) {
-  if (game.availability?.status === 'broken') return 'View game page';
+  if (linkBroken(game)) return 'View game page';
   const platform = game.distribution?.id;
   if (platform === 'steam') return demoPlayUrl(game) || game.steam?.type === 'demo' && game.steam.state === 'released' ? 'Play demo' : 'View on Steam';
   if (platform === 'itch') return ['released', 'playable'].includes(game.stage) || game.availability?.playable ? 'Play on itch.io' : 'View on itch.io';

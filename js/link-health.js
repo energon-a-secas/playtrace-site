@@ -20,13 +20,24 @@ export function destinationHost(value) {
       kind:known?.[0]==='swisstransfer'?'file-transfer':['github','gitlab'].includes(known?.[0])?'repository':['itch','steam','google-play','app-store'].includes(known?.[0])?'store':'site'};
   }catch{return null;}
 }
-export const linkStates=Object.freeze({reachable:'Reachable',broken:'Reported missing',blocked:'Check restricted',unverified:'Unverified','not-checked':'Not checked'});
+export const linkStates=Object.freeze({reachable:'Reachable',broken:'Reported missing',blocked:'Check restricted','for-sale':'Domain for sale',unverified:'Unverified','not-checked':'Not checked'});
 export const linkReasons=Object.freeze({missing:'HTTP 404 or 410',restricted:'Access or rate limit',server:'Server error',timeout:'Check timed out',dns:'DNS could not be verified',redirect:'Redirect could not be followed',policy:'Destination failed the public-URL check',network:'Network check failed','store-api':'Store metadata unavailable'});
+// Sites that sell or park expired names. They answer HTTP 200, so a redirect to
+// one is the only sign that a game's own domain has lapsed.
+const resaleHosts=['expireddomains.com','hugedomains.com','sedo.com','sedoparking.com','afternic.com','dan.com','bodis.com','parkingcrew.net','above.com','undeveloped.com'];
+export function domainForSale(game) {
+  const raw=game.availability;
+  if(raw?.status!=='reachable'||raw.projectUrl!==game.projectUrl||!raw.finalUrl)return false;
+  const host=destinationHost(raw.finalUrl)?.host,own=destinationHost(game.projectUrl)?.host;
+  return Boolean(host)&&host!==own&&resaleHosts.some(name=>host===name||host.endsWith('.'+name));
+}
+// The listed link no longer leads to the game.
+export const linkBroken=game=>game.availability?.status==='broken'||domainForSale(game);
 export function linkEvidence(game) {
   const url=game.projectUrl,raw=game.availability;
   const current=raw&&raw.projectUrl===url?raw:null;
   return {destination:destinationHost(url),finalDestination:current?.finalUrl?destinationHost(current.finalUrl):null,
-    status:current&&Object.hasOwn(linkStates,current.status)?current.status:'not-checked',
+    status:domainForSale(game)?'for-sale':current&&Object.hasOwn(linkStates,current.status)?current.status:'not-checked',
     checkedAt:current?.checkedAt||null,httpStatus:Number.isInteger(current?.httpStatus)&&current.httpStatus>=100&&current.httpStatus<=599?current.httpStatus:null,reason:current?.failureReason||null,
     redirects:Number.isInteger(current?.redirectCount)?current.redirectCount:null,
     recoveredAt:current?.recoveredAt||null,failureSince:current?.failureSince||null,

@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { validateCatalog, selectGames, defaults, locationForState, readLocation, parsePrice, distributionFor } from '../js/collection.js';
 import * as collection from '../js/collection.js';
 import { redditScoreBadge } from '../js/reddit-score.js';
+import { linkBroken } from '../js/link-health.js';
+import { stalledNotice } from '../js/freshness.js';
 import { feedbackQuestions, feedbackOptions, feedbackExperiences, validChoices } from '../js/feedback-options.js';
 import { createFavoritesStore } from '../js/favorites.js';
 
@@ -168,7 +170,7 @@ test('same-timestamp catalogue refresh removes missing cards and updates searcha
   globalThis.location = { href: 'https://playtrace.example/' };
   try {
     let makers=[];
-    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: { removalContact: 'https://balise.neorgon.com/report/' }, e: String, redditScoreBadge, syncMakers:games=>makers=games.map(g=>g.author.name), icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
+    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: { removalContact: 'https://balise.neorgon.com/report/' }, e: String, linkBroken, stalledNotice, redditScoreBadge, syncMakers:games=>makers=games.map(g=>g.author.name), icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
     renderer.render();
     const removed = state.games[0].id;
     state.games = state.games.filter(game => game.id !== removed);
@@ -196,7 +198,7 @@ test('background catalogue pages preserve visible card nodes while same-timestam
   let replacements = 0, html = '';
   Object.defineProperty($('itemList'), 'innerHTML', { get: () => html, set: value => { replacements++; html = value; } });
   try {
-    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: {}, e: String, redditScoreBadge, syncMakers:()=>{}, icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
+    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: {}, e: String, linkBroken, stalledNotice, redditScoreBadge, syncMakers:()=>{}, icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
     renderer.render(); assert.equal(replacements, 1);
     state.games = all; state.catalogPartial = false; state.status = 'ready'; renderer.render();
     assert.equal(replacements, 1, 'Unchanged visible cards retain their existing DOM and focus');
@@ -509,4 +511,22 @@ test('closing a guest form rejects late reads and writes from the previous proje
     resolveWrite({ gameId: 'g_other', feedback: feedbackEntry('Stale write') }); await oldWrite;
     assert.equal($('feedbackBody').value, ''); assert.equal($('feedbackMessage').textContent, '');
   } finally { globalThis.localStorage = original; }
+});
+
+test('search ignores word order, spaces and hyphens without joining letters across short words', () => {
+  const base = { ...copy().games[0], tags: [], platforms: [], distribution: null, category: 'other' };
+  const game = (id, title, summary = 'A small project.') => ({ ...base, id, title, summary });
+  const games = [game('g_aaaaa', 'Deep Roguelike'), game('g_bbbbb', 'A rogue-like in space'), game('g_ccccc', 'Space tower shooter'), game('g_ddddd', 'Her pgame')];
+  const find = query => selectGames(games, { ...defaults, query, follows: [], sort: 'name' }).map(item => item.id).sort();
+  for (const query of ['roguelike', 'rogue like', 'Rogue-Like']) assert.deepEqual(find(query), ['g_aaaaa', 'g_bbbbb'], query);
+  assert.deepEqual(find('shooter space'), ['g_ccccc']);
+  assert.deepEqual(find('rpg'), []);
+  assert.equal(find('').length, 4); assert.deepEqual(find('???'), []);
+});
+
+test('a stalled collection says when it last updated, and a current one stays quiet', () => {
+  const now = Date.parse('2026-12-27T12:00:00Z');
+  assert.match(stalledNotice({ lastSuccessfulIngestAt: '2026-12-14T21:35:24.150Z' }, now), /^Last updated Dec 14, 2026\./);
+  assert.equal(stalledNotice({ lastSuccessfulIngestAt: '2026-12-26T21:35:24.150Z' }, now), '');
+  assert.equal(stalledNotice({ lastSuccessfulIngestAt: null }, now), ''); assert.equal(stalledNotice(undefined, now), '');
 });

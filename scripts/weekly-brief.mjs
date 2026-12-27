@@ -111,7 +111,7 @@ export function buildWeeklyBrief(snapshot, savedHistory = null, priorSnapshot = 
   history.checkpoints = history.checkpoints.sort((a, b) => a.observedAt.localeCompare(b.observedAt)).slice(-14);
   const date = new Date(now); date.setUTCHours(0, 0, 0, 0);
   const end = +date - ((date.getUTCDay() + 6) % 7) * day;
-  return { history, brief: { version: 1, observedAt: snapshot.observedAt, generatedAt: snapshot.generatedAt,
+  return { history, brief: { version: 1, observedAt: snapshot.observedAt, generatedAt: snapshot.generatedAt, coverageThrough: snapshot.source?.coverageThrough || null,
     categories: (snapshot.categories || []).map(({ id, label }) => ({ id, label })),
     latest: cohort(snapshot.games, end - 7 * day, end), previous: cohort(snapshot.games, end - 14 * day, end - 7 * day),
     changes: catalogueChanges(current, baseline) } };

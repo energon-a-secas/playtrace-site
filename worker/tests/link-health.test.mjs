@@ -5,6 +5,7 @@ import { importCatalog,query } from '../src/store.mjs';
 import { checkProject } from '../src/enrichment.mjs';
 import { projectContext } from '../src/references.mjs';
 import { queueLinkMaintenance } from '../src/jobs.mjs';
+import { playLabel } from '../../js/icons.js';
 import { destinationHost,linkEvidence,hostingReport } from '../../js/link-health.js';
 import { publicPage } from '../src/public-fetch.mjs';
 
@@ -81,4 +82,11 @@ test('link maintenance is bounded, coalesces work and respects healthy versus un
   const deps={now:()=>NOW+8*86400000};assert.equal((await queueLinkMaintenance(env.DB,deps)).queued,1);assert.equal((await queueLinkMaintenance(env.DB,deps)).queued,0);
   for(let i=0;i<8;i++)await query(env.DB,"INSERT INTO editorial_jobs(id,game_id,kind,window_start,created_at,updated_at,requested_by) VALUES(?,?,'links',?,?,?,'fixture')",crypto.randomUUID(),game.id,'2026-09-'+String(i+1).padStart(2,'0'),at,at).run();
   assert.equal((await queueLinkMaintenance(env.DB,{now:()=>NOW+100*86400000})).queued,0);env.DB.close();
+});
+test('a lapsed domain that redirects to a resale site is not offered as a working game link',()=>{
+  const projectUrl='https://lapsed.example/',game=finalUrl=>({...fixtureGame(),projectUrl,availability:{projectUrl,status:'reachable',finalUrl}});
+  const sold=game('https://expireddomains.com/domain/lapsed.example');
+  assert.equal(linkEvidence(sold).status,'for-sale');assert.equal(playLabel(sold),'View game page');
+  for(const url of ['https://play.example/','https://notsedo.com/',projectUrl])assert.equal(linkEvidence(game(url)).status,'reachable');
+  sold.projectUrl='https://moved.example/';assert.equal(linkEvidence(sold).status,'not-checked');
 });
