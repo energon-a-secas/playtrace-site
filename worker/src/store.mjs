@@ -85,7 +85,7 @@ export async function importCatalog(db, input) {
           WHERE g.id=json_extract(j.value,'$.id') AND json_extract(g.payload_json,'$.preview.url')=json_extract(j.value,'$.preview.url')))
       THEN NULL ELSE 'true' END) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json`, payload, payload),
     query(db, `INSERT INTO games(id,author_key,project_url,updated_at,payload_json,status)
-      SELECT json_extract(j.value,'$.id'),lower(json_extract(j.value,'$.author.name')),json_extract(j.value,'$._canonical'),
+      SELECT json_extract(j.value,'$.id'),CASE WHEN json_extract(j.value,'$.id') GLOB 'g_pt??????????' THEN 'maker:' ELSE '' END||lower(json_extract(j.value,'$.author.name')),json_extract(j.value,'$._canonical'),
         json_extract(j.value,'$.updatedAt'),json_remove(j.value,'$._canonical'),'published'
       FROM json_each(?) j WHERE ${eligible}
       ON CONFLICT(id) DO UPDATE SET author_key=excluded.author_key,project_url=excluded.project_url,

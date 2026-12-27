@@ -117,4 +117,4 @@ Apply `0012_reviewed_project_facts.sql` before publishing the evidence pilot Wor
 Built-in review studies are seeded with conflict-safe inserts. Difficulty, Controls, Accessibility and Link Health are included; administrator edits and inactive states survive reseeding. Public topic options reflect active forms only.
 
 
-Latest schema: apply all migration files through `0016_play_expectations.sql` in filename order. `0015` preserves dated destination checks; `0016` adds optional browser-owned before/after-play comparisons. Deploy migrations, then Worker, then the static frontend. See [feedback operations](../docs/feedback-operations.md) for cadence, validation and publication policy.
+Latest schema: apply all migration files in filename order. `0015` preserves dated destination checks; `0016` adds optional browser-owned before/after-play comparisons. Deploy migrations, then Worker, then the static frontend. `0021` adds the private queue of games sent by makers; publish the site before that Worker, because older pages refuse a game without a Reddit post. See [feedback operations](../docs/feedback-operations.md) for cadence, validation and publication policy.

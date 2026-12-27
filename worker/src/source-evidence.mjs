@@ -137,7 +137,7 @@ export async function refreshSourceBatch(db,deps) {
     // One combined LEFT JOIN sorted every published post on each run.
     const live="g.status='published' AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=g.id)";
     const missing=await query(db,`SELECT p.id FROM source_posts p CROSS JOIN games g ON g.id=p.game_id
-      WHERE p.status='published' AND p.id NOT IN(SELECT post_id FROM source_evidence) AND ${live}
+      WHERE p.status='published' AND p.id NOT GLOB 'pt??????????' AND p.id NOT IN(SELECT post_id FROM source_evidence) AND ${live}
       ORDER BY p.created_at DESC,p.id LIMIT 10`).all();
     const stale=missing.results.length<10?await query(db,`SELECT p.id FROM source_evidence e CROSS JOIN source_posts p ON p.id=e.post_id
       CROSS JOIN games g ON g.id=p.game_id WHERE e.checked_at<? AND p.status='published' AND ${live}

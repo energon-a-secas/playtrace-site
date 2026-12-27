@@ -1,3 +1,4 @@
+import { makerLabel } from '../js/maker-submissions.js';
 import { readFile, writeFile, appendFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,7 +18,7 @@ import { ApiUnavailable, retryingFetch, unavailableStatus, deployedSources } fro
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const origin='https://playtrace.neorgon.com',api='https://playtrace-api.neorgon.workers.dev/api/v1';
-export const pageRoutes={'browse.html':'/browse/','research.html':'/feedback/','insights.html':'/insights/','about.html':'/about/','admin.html':'/admin/','quiz.html':'/quiz/','profile.html':'/favorites/'};
+export const pageRoutes={'browse.html':'/browse/','research.html':'/feedback/','insights.html':'/insights/','about.html':'/about/','admin.html':'/admin/','submit.html':'/submit/','quiz.html':'/quiz/','profile.html':'/favorites/'};
 const jsonScript=value=>JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
 async function versionAssets(out){
   const hash=createHash('sha256');
@@ -69,6 +70,7 @@ const metadata={
  'index.html':['Playtrace | Discover games made with AI','Discover games shared by the r/aigamedev community. Explore weekly highlights, follow development and help makers with feedback.'],
  'browse.html':['Browse community games | Playtrace','Find community games by genre, platform and maker. Explore demos, browser games and prototypes, save favorites and follow each project’s history.'],
  'about.html':['About Playtrace | Sources, feedback and privacy','How Playtrace collects community game showcases, credits their creators, checks store information and handles feedback and privacy.'],
+ 'submit.html':['Add your AI game | Playtrace','Made a game with AI? Send it to Playtrace. No account or Reddit post needed; every game is reviewed before it is listed.'],
  'research.html':['Submit game feedback | Playtrace','Choose a community game to leave a public note or answer optional questions about your experience. No account needed.'],
  'quiz.html':['Name that game | Playtrace','Recognize five community games from their screenshots and discover what to play next.'],
  'insights.html':['Community Insights | Playtrace','Explore game genres, art styles, platforms and AI model mentions through time, with linked sources, store release dates and transparent coverage.'],
@@ -122,7 +124,7 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const feedback=browse.slice(browse.indexOf('    <section class="project-feedback"'),browse.indexOf('\n  </div>\n</dialog>',browse.indexOf('    <section class="project-feedback"'))).replace('class="project-feedback"','id="gameFeedback" class="project-feedback"');
   const footer='<footer class="neo-footer" data-footer-mode="minimal"><p class="neo-footer-note">Playtrace · <a href="/about/">Sources &amp; privacy</a> · <a href="/games/">Game directory</a> · <a href="/admin/">Admin</a></p></footer>';
   const shell=(main,data='')=>`${head.replace('</head>','<link rel="stylesheet" href="/css/game-page.css"></head>')}<body data-page="game"><a class="skip-link" href="#main">Skip to content</a>${header}<main id="main" class="game-page" tabindex="-1">${main}</main>${footer}<div id="app-toast" class="toast" role="status" aria-live="polite"></div>${data}<script type="module" src="/js/usage.js"></script></body></html>`;
-  const urls=[{path:'/'},{path:'/browse/'},{path:'/about/'},{path:'/insights/'}],manifest=[];
+  const urls=[{path:'/'},{path:'/browse/'},{path:'/about/'},{path:'/insights/'},{path:'/submit/'}],manifest=[];
   const ordered=[...checked.games].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
   const landings=landingPages(checked),landingFor=new Map(landings.filter(page=>page.genre).map(page=>[page.genre,page]));
   for(const game of ordered){
@@ -148,7 +150,7 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const pageSize=75,totalPages=Math.ceil(ordered.length/pageSize);
   for(let page=0;page<totalPages;page++){
     const route=page?`/games/page-${page+1}/`:'/games/';
-    const links=ordered.slice(page*pageSize,(page+1)*pageSize).map(game=>`<li><a href="${projectPath(game)}">${e(game.title)}</a><small>u/${e(game.author.name)} · ${e(game.stage)}${game.distribution?` · ${e(game.distribution.label)}`:''}</small></li>`).join('');
+    const links=ordered.slice(page*pageSize,(page+1)*pageSize).map(game=>`<li><a href="${projectPath(game)}">${e(game.title)}</a><small>${e(makerLabel(game))} · ${e(game.stage)}${game.distribution?` · ${e(game.distribution.label)}`:''}</small></li>`).join('');
     const nav=Array.from({length:totalPages},(_,i)=>`<a href="${i?`/games/page-${i+1}/`:'/games/'}" ${i===page?'aria-current="page"':''}>${i+1}</a>`).join('');
     const html=metaPage(shell(`<h1>Community game directory</h1><p>${ordered.length} source-linked projects. <a href="/browse/">Browse with filters ↗</a></p>${page?'':landingNav(landings)}<ol class="directory-list">${links}</ol><nav class="directory-pagination" aria-label="Directory pages">${nav}</nav>`).replace('data-page="game"','data-page="directory"'),{title:`Game directory${page?` · Page ${page+1}`:''} | Playtrace`,description:`${page?`Page ${page+1} of ${totalPages}. `:''}Explore the community’s games, with links to project pages, creators and original source posts.`,url:origin+route});
     await mkdir(path.join(out,route),{recursive:true});await writeFile(path.join(out,route,'index.html'),html);urls.push({path:route});
@@ -158,6 +160,8 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
     const html=metaPage(source,{title,description,url:origin+(pageRoutes[file]||'/'),noindex:['research.html','quiz.html'].includes(file),schema:file==='index.html'?{'@context':'https://schema.org','@type':'WebSite',name:'Playtrace',url:origin+'/',description}:null});
     await writeFile(path.join(out,file),html);
   }
+  const submitOut=await readFile(path.join(out,'submit.html'),'utf8');
+  await writeFile(path.join(out,'submit.html'),submitOut.replace(/(<select id="submitCategory"[^>]*><option value="">[^<]*<\/option>)[\s\S]*?<\/select>/,(_,start)=>`${start}${checked.categories.map(category=>`<option value="${e(category.id)}">${e(category.label)}</option>`).join('')}</select>`));
   const homeOut=await readFile(path.join(out,'index.html'),'utf8');
   await writeFile(path.join(out,'index.html'),homeOut.replace('<!-- landing-nav -->',landingNav(landings)).replace('</head>','<link rel="alternate" type="application/atom+xml" title="Playtrace: new games" href="/feed.xml">\n</head>'));
   const browseOut=await readFile(path.join(out,'browse.html'),'utf8');

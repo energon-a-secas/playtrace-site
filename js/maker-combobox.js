@@ -1,24 +1,26 @@
+import { makerLabel } from './maker-submissions.js';
 import { escHtml as e } from './utils.js';
 
-let namedGames, names = [], choose, active = -1, matches = [], selected = '', input, list, toggle;
+let namedGames, labels = new Map(), names = [], choose, active = -1, matches = [], selected = '', input, list, toggle;
+const shown = name => labels.get(name) || `u/${name}`;
 function paint() {
   const term = input.value.trim().replace(/^u\//i, '').toLowerCase();
   matches = names.filter(name => name.toLowerCase().includes(term)).slice(0, 80);
-  const options = [{ name: '', label: 'All makers' }, ...matches.map(name => ({ name, label: `u/${name}` }))];
+  const options = [{ name: '', label: 'All makers' }, ...matches.map(name => ({ name, label: labels.get(name) }))];
   matches = options.map(item => item.name);
   active = -1; input.removeAttribute('aria-activedescendant');
   list.innerHTML = options.map((item, index) => `<li role="option" id="maker-option-${index}" data-maker-index="${index}" aria-selected="${item.name === selected}">${e(item.label)}</li>`).join('')
     + (options.length === 1 && term ? '<li class="combobox-empty" role="presentation">No makers match.</li>' : '');
 }
 function open() { list.hidden = false; input.setAttribute('aria-expanded', 'true'); paint(); }
-function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); input.value = selected ? `u/${selected}` : ''; }
+function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); input.value = selected ? shown(selected) : ''; }
 function select(index) { const value = matches[index]; if (value === undefined) return; selected = value; close(); choose(value); input.focus({ preventScroll: true }); }
 export function syncMakers(games, value) {
   if (!input) return;
   // Sorting thousands of names is slow, and every filter change renders.
-  if (namedGames !== games) { namedGames = games; names = [...new Set(games.map(game => game.author.name))].sort(new Intl.Collator().compare); }
+  if (namedGames !== games) { namedGames = games; labels = new Map(games.map(game => [game.author.name, makerLabel(game)])); names = [...labels.keys()].sort(new Intl.Collator().compare); }
   selected = value;
-  if (list.hidden || document.activeElement !== input) input.value = value ? `u/${value}` : '';
+  if (list.hidden || document.activeElement !== input) input.value = value ? shown(value) : '';
 }
 export function bindMaker(onChoose) {
   choose = onChoose; input = document.getElementById('authorSelect'); list = document.getElementById('makerOptions'); toggle = document.getElementById('makerToggle');

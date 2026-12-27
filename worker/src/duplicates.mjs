@@ -1,3 +1,4 @@
+import { directGame } from '../../js/maker-submissions.js';
 import { publishPreview } from './media-publication.mjs';
 import { query, putMeta, meta, getGame } from './store.mjs';
 import { acquire, release } from './lease.mjs';
@@ -7,7 +8,7 @@ import { applyDetails } from './details.mjs';
 const normalized = title => title.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const anchor = game => game.posts.find(post=>`g_${post.id}`===game.id) || game.posts[0];
 export function likelyRepost(a,b) {
-  if(a.author.name.toLowerCase()!==b.author.name.toLowerCase())return false;
+  if(directGame(a.id)||directGame(b.id)||a.author.name.toLowerCase()!==b.author.name.toLowerCase())return false;
   const pa=anchor(a),pb=anchor(b);
   if(Math.abs(Date.parse(pa.createdAt)-Date.parse(pb.createdAt))>48*3600000)return false;
   const x=normalized(pa.title),y=normalized(pb.title);

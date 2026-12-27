@@ -48,7 +48,7 @@ export async function refreshWeeklyScores(db, deps, env={}) {
     while (state.attempts < scorePolicy.maxRequests) {
       const { results: rows } = await query(db, `SELECT p.id,p.author_key,s.observed_at FROM source_posts p JOIN games g ON g.id=p.game_id LEFT JOIN reddit_scores s ON s.post_id=p.id
         WHERE p.status='published' AND g.status='published' AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=g.id)
-          AND p.created_at>=? AND p.created_at<=? AND p.id>? ORDER BY p.id LIMIT ?`,
+          AND p.id NOT GLOB 'pt??????????' AND p.created_at>=? AND p.created_at<=? AND p.id>? ORDER BY p.id LIMIT ?`,
       state.windowStart, state.windowEnd, state.after, scorePolicy.batchSize + 1).all();
       if (!rows.length) { state.status = state.failedBatches ? 'partial' : 'complete'; break; }
       const batch = rows.slice(0, scorePolicy.batchSize), ids = batch.map(row => row.id);

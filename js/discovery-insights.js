@@ -1,3 +1,4 @@
+import { makerLabel } from './maker-submissions.js';
 import { escHtml as e } from './utils.js';
 import { valuesFor, breakdown } from './insight-analysis.js';
 import { projectPath } from './project-url.js';
@@ -19,7 +20,7 @@ export function renderTechniques(root,games,onTrend) {
       .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
     const feature=root.querySelector('[data-technique-feature]');
     const sample=matches.flatMap(game=>(game.observations||[]).flatMap(post=>post.evidence.filter(item=>item.kind===dimension&&item.label===value).map(item=>({game,post,item})))).sort((a,b)=>b.post.at.localeCompare(a.post.at))[0];
-    feature.innerHTML=sample?`<div><span class="eyebrow">WORKFLOW IN FOCUS</span><h4>${e(value)}</h4><p>Described by u/${e(sample.game.author)} · ${e(dateLabel(sample.post.at))}</p><a href="${projectPath(sample.game)}">Check project</a></div><div><blockquote>“${e(sample.item.text)}”</blockquote><a href="${e(sample.post.url)}" target="_blank" rel="noopener noreferrer">Read the maker’s explanation ↗</a></div>`:'';
+    feature.innerHTML=sample?`<div><span class="eyebrow">WORKFLOW IN FOCUS</span><h4>${e(value)}</h4><p>Described by ${e(makerLabel(sample.game))} · ${e(dateLabel(sample.post.at))}</p><a href="${projectPath(sample.game)}">Check project</a></div><div><blockquote>“${e(sample.item.text)}”</blockquote><a href="${e(sample.post.url)}" target="_blank" rel="noopener noreferrer">Read the maker’s explanation ↗</a></div>`:'';
     feature.hidden=!sample;
     renderProjectList(root.querySelector('[data-technique-projects]'),matches,{title:matches.length===1?'Featured project':value||'Projects in this selection',dimension:sample&&matches.length===1?undefined:dimension,value});
     root.querySelector('[data-technique-trend]').disabled=!value;

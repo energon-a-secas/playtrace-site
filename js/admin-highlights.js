@@ -1,3 +1,4 @@
+import { makerLabel } from './maker-submissions.js';
 import { $, escHtml as e } from './utils.js';
 import { dateLabel } from './collection.js';
 let api, saved, items = [], excluded = [], editorPickId = null, epoch = 0, loading = false;
@@ -6,10 +7,10 @@ const gameFor = id => api.games().find(game => game.id === id) || saved?.items.f
 function paint() {
   $('highlightSlots').innerHTML = items.map((item, i) => {
     const game = gameFor(item.gameId), url = game?.preview.posterUrl || (game?.preview.kind === 'image' ? game.preview.url : '');
-    return `<li><span class="highlight-position">0${i + 1}</span>${url ? `<img src="${e(url)}" alt="" width="104" height="64" loading="lazy">` : ''}<div class="highlight-game"><strong>${e(game?.title || item.gameId)}</strong><span>u/${e(game?.author.name || '')}</span><label><input type="checkbox" data-pin="${i}" ${item.pinned ? 'checked' : ''}> Keep next Saturday</label></div><div class="highlight-actions"><button type="button" class="btn btn--secondary" data-move="${i}" data-direction="-1" aria-label="Move ${e(game?.title)} up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="btn btn--secondary" data-move="${i}" data-direction="1" aria-label="Move ${e(game?.title)} down" ${i === items.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="text-button" data-drop="${i}">Remove</button></div></li>`;
+    return `<li><span class="highlight-position">0${i + 1}</span>${url ? `<img src="${e(url)}" alt="" width="104" height="64" loading="lazy">` : ''}<div class="highlight-game"><strong>${e(game?.title || item.gameId)}</strong><span>${e(makerLabel(game))}</span><label><input type="checkbox" data-pin="${i}" ${item.pinned ? 'checked' : ''}> Keep next Saturday</label></div><div class="highlight-actions"><button type="button" class="btn btn--secondary" data-move="${i}" data-direction="-1" aria-label="Move ${e(game?.title)} up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="btn btn--secondary" data-move="${i}" data-direction="1" aria-label="Move ${e(game?.title)} down" ${i === items.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="text-button" data-drop="${i}">Remove</button></div></li>`;
   }).join('');
   const editor = gameFor(editorPickId), image = editor?.preview.posterUrl || (editor?.preview.kind === 'image' ? editor.preview.url : '');
-  $('editorPickSlot').innerHTML = editor ? `<li><span class="highlight-position">06</span>${image ? `<img src="${e(image)}" alt="" width="104" height="64" loading="lazy">` : ''}<div class="highlight-game"><strong>${e(editor.title)}</strong><span>u/${e(editor.author.name)} · Stays until you change it</span></div><button class="text-button" type="button" data-clear-editor>Remove</button></li>` : '<li class="field__hint">Choose an editor’s pick from the search below.</li>';
+  $('editorPickSlot').innerHTML = editor ? `<li><span class="highlight-position">06</span>${image ? `<img src="${e(image)}" alt="" width="104" height="64" loading="lazy">` : ''}<div class="highlight-game"><strong>${e(editor.title)}</strong><span>${e(makerLabel(editor))} · Stays until you change it</span></div><button class="text-button" type="button" data-clear-editor>Remove</button></li>` : '<li class="field__hint">Choose an editor’s pick from the search below.</li>';
   $('highlightCount').textContent = `${items.length} of 5 picks · ${items.filter(item => item.pinned).length} kept for next week`;
   $('highlightSave').disabled = !saved || items.length !== 5 || loading;
   $('highlightExcluded').innerHTML = excluded.map(id => `<li><span>${e(gameFor(id)?.title || id)}</span><button class="text-button" type="button" data-allow="${e(id)}">Allow again</button></li>`).join('');
@@ -19,7 +20,7 @@ function paint() {
 function search() {
   const term = $('highlightSearch').value.trim().toLowerCase();
   const matches = term ? api.games().filter(game => game.id !== editorPickId && !items.some(item => item.gameId === game.id) && `${game.title} ${game.author.name}`.toLowerCase().includes(term)).slice(0, 12) : [];
-  $('highlightMatches').innerHTML = matches.map(game => `<li><span><strong>${e(game.title)}</strong><small>u/${e(game.author.name)}</small></span><div class="highlight-match-actions"><button type="button" class="btn btn--secondary" data-add-highlight="${e(game.id)}" ${items.length >= 5 ? 'disabled' : ''}>Weekly pick</button><button type="button" class="btn btn--secondary" data-set-editor="${e(game.id)}">Editor’s pick</button></div></li>`).join('');
+  $('highlightMatches').innerHTML = matches.map(game => `<li><span><strong>${e(game.title)}</strong><small>${e(makerLabel(game))}</small></span><div class="highlight-match-actions"><button type="button" class="btn btn--secondary" data-add-highlight="${e(game.id)}" ${items.length >= 5 ? 'disabled' : ''}>Weekly pick</button><button type="button" class="btn btn--secondary" data-set-editor="${e(game.id)}">Editor’s pick</button></div></li>`).join('');
   $('highlightSearchHint').textContent = term && !matches.length ? 'No matching projects. Try a game title or maker.' : items.length === 5 ? 'Five weekly picks selected. Remove one to replace it, or choose a new editor’s pick.' : 'Search by title or maker, then choose a weekly or editor’s pick.';
 }
 export async function loadHighlightsAdmin() {

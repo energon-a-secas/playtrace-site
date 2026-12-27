@@ -387,3 +387,18 @@
 .search-select [role="option"]:hover, .search-select .is-active { background: var(--pt-soft); }
 .search-select [role="option"][aria-selected="true"] { color: var(--pt-gold); background: var(--pt-amber-soft); }
 .combobox-empty { padding: 10px 12px; color: var(--pt-muted); font-size: 14px; }
+
+/* Add your game */
+.submit-page form { margin-block: 8px 24px; }
+.submit-page .field { display: grid; gap: 6px; }
+.submit-page .field .input, .submit-page .field .select { padding: 10px 12px; }
+.submit-page article .field__hint { font-size: 14px; line-height: 1.5; margin: 0; color: var(--pt-muted); }
+.submit-page textarea { resize: vertical; }
+.submit-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 20px; }
+.submit-platforms { display: flex; flex-wrap: wrap; gap: 10px 22px; border: 0; padding: 0; margin: 0; }
+.submit-platforms legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 8px; }
+.submit-page .permission-check { min-height: 28px; }
+.submit-page article #submitMessage { margin: 0; }
+.submit-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.submit-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--pt-line); }
+.submit-list span { color: var(--pt-muted); font-size: 14px; }

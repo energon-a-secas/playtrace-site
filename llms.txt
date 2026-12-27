@@ -7,6 +7,7 @@
 - [Game directory](https://playtrace.neorgon.com/games/): Every listed game, with links to its page.
 - [Browser games](https://playtrace.neorgon.com/games/browser/): Playable in a web browser. Genre pages follow the same pattern, such as [horror](https://playtrace.neorgon.com/games/horror/) and [RPGs](https://playtrace.neorgon.com/games/rpg/).
 - [New games feed](https://playtrace.neorgon.com/feed.xml): Atom feed of the latest projects and updates.
+- [Add your game](https://playtrace.neorgon.com/submit/): Makers can send a game made with AI. Every game is reviewed before it is listed.
 - [Community insights](https://playtrace.neorgon.com/insights/): Genres, platforms, tools and release dates across the collection.
 - [Current catalogue](https://playtrace-api.neorgon.workers.dev/api/v1/catalog): Paginated public JSON with source-linked timelines, collection dates, and available Steam metadata. Follow pagination.nextCursor until null.
 - [Service status](https://playtrace-api.neorgon.workers.dev/api/v1/status): Available features and the latest archive collection state.
