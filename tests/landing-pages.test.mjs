@@ -34,7 +34,7 @@ test('genre and platform pages list their games, reach the sitemap and are linke
 });
 test('search engines get every page once, then only new ones, and nothing when the live site is unreadable',async()=>{
   const urls=['https://playtrace.neorgon.com/','https://playtrace.neorgon.com/new/'];
-  const live=async url=>url.endsWith('.txt')?new Response(INDEXNOW_KEY):new Response('<urlset><url><loc>https://playtrace.neorgon.com/</loc></url></urlset>');
+  const live=async url=>url.includes('.txt?check=')?new Response(INDEXNOW_KEY):new Response('<urlset><url><loc>https://playtrace.neorgon.com/</loc></url></urlset>');
   assert.deepEqual(searchUpdates(urls,await submittedUrls(async()=>new Response('',{status:404}))).urlList,urls);
   assert.deepEqual(searchUpdates(urls,await submittedUrls(live)).urlList,[urls[1]]);
   assert.deepEqual(searchUpdates(urls,await submittedUrls(async()=>{throw new Error('down');})).urlList,[]);

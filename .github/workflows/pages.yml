@@ -58,5 +58,10 @@ jobs:
           count=$(jq '.urlList | length' updates.json)
           echo "$count new pages"
           if [ "$count" -gt 0 ]; then
-            curl -fsS --max-time 30 -H 'Content-Type: application/json; charset=utf-8' --data @updates.json https://api.indexnow.org/indexnow
+            # A new key can be refused (HTTP 403) until the engines have read it.
+            for wait in 60 120 240 300 0; do
+              curl -sS --fail-with-body --max-time 30 -H 'Content-Type: application/json; charset=utf-8' --data @updates.json https://api.indexnow.org/indexnow && exit 0
+              sleep "$wait"
+            done
+            exit 1
           fi
