@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp,readFile,rm,access } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { buildSite } from '../scripts/build-site.mjs';
+import { searchUpdates,submittedUrls,INDEXNOW_KEY } from '../scripts/search-updates.mjs';
+import { gamePageTitle } from '../js/game-page-view.js';
+import { fixtureCatalog,fixtureGame } from '../worker/tests/helpers.mjs';
+
+const games=(count,change)=>Array.from({length:count},(_,i)=>{
+  const id=`abc1${i}`,game=fixtureGame(),old=game.posts[0];
+  game.id=`g_${id}`;game.posts=[{...old,id,url:old.url.replace(old.id,id)}];game.preview={...game.preview,sourceUrl:game.posts[0].url};delete game.redditScore;
+  return {...game,...change};
+});
+test('genre and platform pages list their games, reach the sitemap and are linked from the home page',async()=>{
+  const out=await mkdtemp(path.join(os.tmpdir(),'playtrace-landing-'));
+  try{
+    const list=games(6,{category:'puzzle',stage:'playable',platforms:['Browser'],projectUrl:'https://example.com/play'});list[0].title='A <b>bold</b> puzzle';
+    await buildSite({catalog:fixtureCatalog(list),submitted:['https://playtrace.neorgon.com/'],out});
+    const read=file=>readFile(path.join(out,file),'utf8');
+    const page=await read('games/puzzle/index.html'),sitemap=await read('sitemap.xml');
+    assert.match(page,/<h1>Puzzle games made with AI<\/h1>/);assert.match(page,/6 projects\. Shared/);
+    assert.match(page,/A &lt;b&gt;bold&lt;\/b&gt; puzzle/);assert.equal((page.match(/href="\/games\/g_abc1\d\/"/g)||[]).length,6);
+    assert.match(page,/rel="canonical" href="https:\/\/playtrace.neorgon.com\/games\/puzzle\/"/);assert.match(page,/"@type":"CollectionPage"/);
+    assert.match(sitemap,/games\/puzzle\//);assert.match(sitemap,/games\/browser\//);
+    await assert.rejects(access(path.join(out,'games/steam/index.html')));
+    assert.match(await read('index.html'),/href="\/games\/puzzle\/"/);assert.match(await read('games/g_abc10/index.html'),/More Puzzle games made with AI/);
+    assert.match(await read('feed.xml'),/<feed xmlns/);
+    const updates=JSON.parse(await read('data/search-updates.json'));
+    assert.ok(updates.urlList.includes('https://playtrace.neorgon.com/games/puzzle/'));assert.ok(!updates.urlList.includes('https://playtrace.neorgon.com/'));
+    assert.equal(await read(`${INDEXNOW_KEY}.txt`),INDEXNOW_KEY);
+  }finally{await rm(out,{recursive:true,force:true});}
+});
+test('search engines get every page once, then only new ones, and nothing when the live site is unreadable',async()=>{
+  const urls=['https://playtrace.neorgon.com/','https://playtrace.neorgon.com/new/'];
+  const live=async url=>url.endsWith('.txt')?new Response(INDEXNOW_KEY):new Response('<urlset><url><loc>https://playtrace.neorgon.com/</loc></url></urlset>');
+  assert.deepEqual(searchUpdates(urls,await submittedUrls(async()=>new Response('',{status:404}))).urlList,urls);
+  assert.deepEqual(searchUpdates(urls,await submittedUrls(live)).urlList,[urls[1]]);
+  assert.deepEqual(searchUpdates(urls,await submittedUrls(async()=>{throw new Error('down');})).urlList,[]);
+  assert.deepEqual(searchUpdates(urls,await submittedUrls(async()=>new Response('',{status:503}))).urlList,[]);
+});
+test('page titles say what kind of game it is when there is room',()=>{
+  const game=fixtureGame(),catalog=fixtureCatalog([game]);
+  const title=change=>gamePageTitle({...game,title:'Etherfall',platforms:[],...change},catalog);
+  assert.equal(title({category:'action',platforms:['Browser']}),'Etherfall: action browser game | Playtrace');
+  assert.equal(title({category:'rpg'}),'Etherfall: RPG | Playtrace');
+  assert.equal(title({category:'other'}),'Etherfall | Playtrace');
+  assert.equal(title({category:'action',title:'x'.repeat(60)}),`${'x'.repeat(60)} | Playtrace`);
+});

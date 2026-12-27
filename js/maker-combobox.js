@@ -1,6 +1,6 @@
 import { escHtml as e } from './utils.js';
 
-let names = [], choose, active = -1, matches = [], selected = '', input, list, toggle;
+let namedGames, names = [], choose, active = -1, matches = [], selected = '', input, list, toggle;
 function paint() {
   const term = input.value.trim().replace(/^u\//i, '').toLowerCase();
   matches = names.filter(name => name.toLowerCase().includes(term)).slice(0, 80);
@@ -15,7 +15,8 @@ function close() { list.hidden = true; input.setAttribute('aria-expanded', 'fals
 function select(index) { const value = matches[index]; if (value === undefined) return; selected = value; close(); choose(value); input.focus({ preventScroll: true }); }
 export function syncMakers(games, value) {
   if (!input) return;
-  names = [...new Set(games.map(game => game.author.name))].sort((a, b) => a.localeCompare(b));
+  // Sorting thousands of names is slow, and every filter change renders.
+  if (namedGames !== games) { namedGames = games; names = [...new Set(games.map(game => game.author.name))].sort(new Intl.Collator().compare); }
   selected = value;
   if (list.hidden || document.activeElement !== input) input.value = value ? `u/${value}` : '';
 }
