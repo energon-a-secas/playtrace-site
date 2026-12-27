@@ -41,6 +41,9 @@ $('submitForm').addEventListener('submit', async event => {
 });
 try {
   const status = await request('/status');
-  if (status.capabilities?.submissions) { $('submitForm').hidden = false; showMine(); }
-  else $('submitStatus').textContent = 'The form is not open yet. Please come back soon.';
+  const open = status.capabilities?.submissions;
+  $('submitForm').hidden = open !== true;
+  if (open !== true) $('submitStatus').textContent = 'The form is closed right now. Please come back later.';
+  // Makers can still read the answer to earlier games while the form is closed.
+  if (open !== undefined) showMine();
 } catch { $('submitStatus').textContent = 'The form could not be loaded. Please try again in a few minutes.'; }

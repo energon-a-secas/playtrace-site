@@ -59,7 +59,9 @@ export function landingSchema(page){
     {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Playtrace',item:origin+'/'},{'@type':'ListItem',position:2,name:'Games',item:origin+'/games/'},{'@type':'ListItem',position:3,name:page.name,item:url}]}]};
 }
 // Newest projects for feed readers and the services that follow feeds.
+// XML forbids these characters even when escaped; one would break the whole feed.
+const xmlSafe=value=>value.replace(/[^\t\n\r\u{20}-\u{d7ff}\u{e000}-\u{fffd}\u{10000}-\u{10ffff}]/gu,'');
 export function atomFeed(games,updated){
   const entries=games.slice(0,40).map(game=>`<entry><id>${origin}${projectPath(game)}</id><title>${e(game.title)}</title><link href="${origin}${projectPath(game)}"/><published>${game.firstSeenAt}</published><updated>${game.updatedAt}</updated><author><name>${e(makerLabel(game))}</name></author><summary>${e(short(game.summary))}</summary></entry>`).join('');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><id>${origin}/</id><title>Playtrace: games made with AI</title><subtitle>New projects and updates from the r/aigamedev community</subtitle><link href="${origin}/"/><link rel="self" type="application/atom+xml" href="${origin}/feed.xml"/><updated>${updated}</updated>${entries}</feed>\n`;
+  return xmlSafe(`<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><id>${origin}/</id><title>Playtrace: games made with AI</title><subtitle>New projects and updates from the r/aigamedev community</subtitle><link href="${origin}/"/><link rel="self" type="application/atom+xml" href="${origin}/feed.xml"/><updated>${updated}</updated>${entries}</feed>\n`);
 }

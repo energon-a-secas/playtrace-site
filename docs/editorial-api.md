@@ -17,10 +17,11 @@ All paths below follow `/api/v1`. Admin routes require a verified Clerk bearer s
 | Method and route | Body / response |
 | --- | --- |
 | `POST /games/:id/change-requests` | Guest `X-Feedback-Key`; `{kind,body,suggestedUrl}`. Kinds: image, details, media, removal, other. Body 12–1500 characters; optional HTTPS URL or null. Returns `{id,status:'open'}` with 201. |
-| `POST /submissions` | Guest `X-Feedback-Key`; `{title,maker,projectUrl,summary,aiUse,category,stage,platforms,permission:true}`. Returns `{status}`: `open` (queued), `waiting` (the same link is already queued) or `listed` with the existing `gameId`. Hourly limits: 5 per browser, 10 per network; at most 200 waiting. |
+| `POST /submissions` | Guest `X-Feedback-Key`; `{title,maker,projectUrl,summary,aiUse,category,stage,platforms,permission:true}`. Returns `{status}`: `open` (queued), `waiting` (the same link is already queued) or `listed` with the existing `gameId`. Hourly limits: 5 per browser, 10 per network (an IPv6 /64 is one network); at most 200 waiting. Answers 503 while the form is closed. |
 | `GET /submissions/mine` | Guest `X-Feedback-Key`; the browser's last 20 submissions with their status. Private notes are left out. |
-| `GET /admin/submissions?status=open` | Up to 200 submissions: open, approved or rejected. |
-| `PUT /admin/submissions/:id` | `{status,note}` with approved or rejected. Approving publishes the game and returns its `gameId`. |
+| `GET /admin/submissions?status=open` | `{accepting,entries}`: whether the form is open, and up to 200 submissions: open, approved or rejected. |
+| `PUT /admin/submissions` | `{open}` opens or closes the public form. It is closed until an admin opens it. Sends are refused at once; `/status` can lag by a minute. |
+| `PUT /admin/submissions/:id` | `{status,note}` with approved or rejected. Approving publishes the game and returns its `gameId`. Both decisions wait for the collection lock (503, try again). A game that an interrupted approval already listed cannot be rejected; approve it again. |
 | `GET /admin/me` | `{email,role}` after server verification. |
 | `GET /admin/requests?status=open&cursor=…` | Up to 50 private requests, newest first, and `nextCursor`. Supports open/resolved/dismissed. No reporter hashes are exposed. |
 | `PUT /admin/requests/:id` | `{status,note}`; private note up to 1200 characters. Records reviewer and review time. |
