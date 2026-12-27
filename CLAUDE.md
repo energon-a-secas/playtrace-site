@@ -22,11 +22,11 @@ Then open http://localhost:8900. It must be served over HTTP: the app is ES modu
 | `js/collection.js` | 259 | `categories`, `categoryChoices`, `categoryLabel`, `stages`, `projectPlatforms` |
 | `js/accounts.js` | 201 | `startAccounts`, `refreshMe`, `syncLocalFavorites`, `prepareFollowing`, `followGame` |
 | `js/feedback.js` | 196 | `editKey`, `clearFeedback`, `resetFeedback`, `renderFeedback`, `loadFeedback` |
-| `js/render.js` | 171 | `render`, `renderDetail`, `renderAccount`, `renderSignals` |
+| `js/render.js` | 179 | `render`, `renderDetail`, `renderAccount`, `renderSignals` |
 | `js/neorgon-dom.js` | 157 | `escHtml`, `debounce`, `throttle`, `clamp`, `uid` |
 | `js/admin-insights.js` | 153 | `resetInsights`, `initInsights`, `loadInsights` |
 | `js/neorgon-persist.js` | 152 | `safeGet`, `safeSet`, `safeRemove`, `safeGetJSON`, `safeSetJSON` |
-| `js/events.js` | 143 | `navigation`, `syncDetail`, `catalogueReady`, `bindEvents` |
+| `js/events.js` | 159 | `navigation`, `syncDetail`, `catalogueReady`, `bindEvents` |
 | `js/quiz.js` | 141 | `bindQuiz` |
 | `js/project.js` | 140 | `storeLabel`, `prepareProject`, `closeProject`, `bindProject` |
 | `js/inline-editor.js` | 117 | `closeInlineEditor`, `openInlineEditor`, `bindInlineEditor` |
@@ -88,6 +88,9 @@ Then open http://localhost:8900. It must be served over HTTP: the app is ES modu
 | `js/catalog-snapshot.js` | 12 | `loadPublicSnapshot` |
 | `js/missing-game.js` | 11 | none |
 | `js/config.js` | 10 | `CONFIG` |
+| `js/catalog-compact.js` | 46 | `compactGame`, `compactCatalog`, `searchText`, `expandCatalog`, `sameProject` |
+| `js/project-detail.js` | 25 | `completeProject` |
+| `js/search-text.js` | 16 | `loadSearchText` |
 | `js/freshness.js` | 11 | `STALLED_AFTER_MS`, `stalledNotice` |
 | `js/alias-redirect.js` | 9 | none |
 | `js/page-redirect.js` | 9 | none |
@@ -115,6 +118,8 @@ Vendored from `packages/neorgon-ui/`, never edit in place; run the sync script i
 ## Gotchas
 
 - The worker answers HTTP 503 for any uncaught D1 error, including the free plan's daily rows-read quota (5,000,000, reset 00:00 UTC). The Pages build reads the whole catalogue and insights from the API, so it used to fail every run after the quota ran out. `scripts/publish-sources.mjs` now retries, then a scheduled run skips with a notice and a push rebuilds from the data already deployed (`PLAYTRACE_API_OUTAGE` in `.github/workflows/pages.yml`).
+
+- Browse and Feedback load `/data/browse-catalog.json`, not the full export: those records have `partial: true`, empty post excerpts no media and shortened descriptions until `completeProject` fills them from `/data/games/<id>.json` (`js/search-text.js` loads the full descriptions when a search starts). A field that cards, search or sorting need must not be dropped in `js/catalog-compact.js`. `public-catalog.json` still has to be published, because the outage rebuild reads it.
 
 TODO: other non-obvious failures. What broke here before, what looks wrong but is deliberate, what a reasonable change would break.
 

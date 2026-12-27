@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { validateCatalog, selectGames, defaults, locationForState, readLocation, parsePrice, distributionFor } from '../js/collection.js';
 import * as collection from '../js/collection.js';
 import { redditScoreBadge } from '../js/reddit-score.js';
+import { compactCatalog, expandCatalog } from '../js/catalog-compact.js';
 import { linkBroken } from '../js/link-health.js';
 import { stalledNotice } from '../js/freshness.js';
 import { feedbackQuestions, feedbackOptions, feedbackExperiences, validChoices } from '../js/feedback-options.js';
@@ -329,7 +330,7 @@ test('snapshots cannot mask malformed data or replace a partially loaded live ar
 
 test('public fallback requires a dated export no older than a day and validates provenance', async () => {
   let value={...copy(),snapshotAt:new Date(Date.now()-1000).toISOString()};
-  const loader=await isolatedModule('catalog-snapshot.js',{validateCatalog,fetch:async()=>Response.json(value)});
+  const loader=await isolatedModule('catalog-snapshot.js',{validateCatalog,expandCatalog,fetch:async()=>Response.json(value)});
   assert.equal((await loader.loadPublicSnapshot()).games.length,seed.games.length);
   for(const snapshotAt of [undefined,'bad',new Date(Date.now()+660000).toISOString(),new Date(Date.now()-86400001).toISOString()]){
     value={...copy(),snapshotAt};await assert.rejects(loader.loadPublicSnapshot(),/out of date/);
@@ -355,7 +356,7 @@ test('an export the loader cannot vouch for falls back to the paginated API', as
 });
 
 async function currentLoader(snapshot){
-  return isolatedModule('catalog-snapshot.js',{validateCatalog,fetch:async()=>snapshot?Response.json(snapshot):new Response('',{status:404})});
+  return isolatedModule('catalog-snapshot.js',{validateCatalog,expandCatalog,fetch:async()=>snapshot?Response.json(snapshot):new Response('',{status:404})});
 }
 const sortedGames=()=>copy().games.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
 test('a day-old export is topped up with the live first page in one request', async () => {
@@ -380,9 +381,40 @@ test('the live top-up falls back when the export is old, too far behind or out o
   assert.equal((await loader.loadCurrentCatalog(async()=>pageOf(games.slice(0,1),'next',games.length))).games.length,games.length);
 });
 
+test('the published browse index is merged with full records from the live page', async () => {
+  const games=sortedGames(),asked=[];
+  const loader=await isolatedModule('catalog-snapshot.js',{validateCatalog,expandCatalog,fetch:async url=>{asked.push(url);return Response.json(compactCatalog({...copy(),snapshotAt:new Date().toISOString()}));}});
+  const result=await loader.loadCurrentCatalog(async()=>pageOf(games.slice(0,1),'next',games.length));
+  assert.deepEqual(asked,['/data/browse-catalog.json']);assert.equal(result.games.length,games.length);
+  assert.equal(result.games[0].partial,undefined);assert.equal(result.games[1].partial,true);
+});
+
+test('opening an index entry completes it in place, from the published file or else the API', async () => {
+  const full=validateCatalog(copy()).games.find(game=>game.posts.some(post=>post.assets?.length));
+  for(const published of [true,false]){
+    const catalog=validateCatalog(expandCatalog(compactCatalog(validateCatalog(copy())))),game=catalog.games.find(entry=>entry.id===full.id),paths=[];
+    const {completeProject}=await isolatedModule('project-detail.js',{validateCatalog,fetch:async url=>{paths.push(url);return published?Response.json(full):new Response('',{status:404});},request:async path=>{paths.push(path);return {games:[full]};}});
+    assert.equal(await completeProject(game,catalog),true);
+    assert.deepEqual(paths,published?[`/data/games/${full.id}.json`]:[`/data/games/${full.id}.json`,`/games/${full.id}`]);
+    assert.equal(game.partial,undefined);assert.deepEqual(game.posts,full.posts);
+    assert.equal(await completeProject(game,catalog),false);
+  }
+});
+
+test('details of another project are refused, and newer live store data survives completion', async () => {
+  const [first,second]=validateCatalog(copy()).games,catalog=validateCatalog(copy());
+  let record=second,release;
+  const {completeProject}=await isolatedModule('project-detail.js',{validateCatalog,fetch:async()=>{await release;return Response.json(record);},request:async()=>{}});
+  const game={...first,partial:true};
+  await assert.rejects(completeProject(game,catalog),/Mismatched/);assert.equal(game.partial,true);
+  record=first;let go;release=new Promise(resolve=>{go=resolve;});
+  const pending=completeProject(game,catalog),live={title:'Fresh from the store'};game.steam=live;go();await pending;
+  assert.equal(game.steam,live);
+});
+
 test('public snapshot freshness limit is enforced by the loader', async () => {
   const value={...copy(),snapshotAt:new Date(Date.now()-4*3600000).toISOString()};
-  const loader=await isolatedModule('catalog-snapshot.js',{validateCatalog,fetch:async()=>Response.json(value)});
+  const loader=await isolatedModule('catalog-snapshot.js',{validateCatalog,expandCatalog,fetch:async()=>Response.json(value)});
   await assert.rejects(loader.loadPublicSnapshot(undefined,3*3600000),/out of date/);
   assert.equal((await loader.loadPublicSnapshot()).games.length,seed.games.length);
 });

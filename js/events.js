@@ -5,13 +5,16 @@ import { bindMaker } from './maker-combobox.js';
 import { bindExtras, loadExtras, closeExtras } from './project-extras.js';
 import { state, restoreLocation, saveView, loadCatalog, loadService } from './state.js';
 import { locationForState } from './collection.js';
-import { render, renderDetail } from './render.js';
+import { render, renderDetail, renderSourceText } from './render.js';
 import { $, copyText, showToast } from './utils.js';
 import { bindDialog, openDialog } from './dialogs.js';
 import { createQueryHistory } from './neorgon-navigation.js';
 import { prepareFollowing, followGame, deleteMyData, confirmDelete, clearSignals } from './accounts.js';
 import { clearChallenge } from './challenge.js';
 import { bindFeedback, resetFeedback, loadFeedback, clearFeedback, renderFeedback } from './feedback.js';
+import { completeProject } from './project-detail.js';
+import { loadSearchText } from './search-text.js';
+import { sameProject } from './catalog-compact.js';
 import { bindProject, prepareProject, closeProject } from './project.js';
 import { bindRedditScoreTooltips } from './reddit-score.js';
 
@@ -21,6 +24,14 @@ function clearFilters() {
   render(); $('searchInput').focus();
 }
 function applyFilter(key, value) { navigation.push(() => { state[key] = value; }); render(); }
+
+function showProject(game) {
+  renderDetail(game); prepareProject(game); loadExtras(game); resetFeedback(game.id);
+  // Without the rest, the project still shows its links, facts and post titles.
+  completeProject(game, state.catalog).then(completed => {
+    if (completed && state.detail === game) { renderSourceText(game); prepareProject(game); }
+  }).catch(() => {});
+}
 
 let resolvingGame = '';
 export function syncDetail() {
@@ -43,18 +54,23 @@ export function syncDetail() {
     return;
   }
   if (state.detail?.id === game.id && $('itemDialog').open) {
-    if (state.detail !== game && JSON.stringify(state.detail) !== JSON.stringify(game)) {
-      renderDetail(game); prepareProject(game); loadExtras(game); resetFeedback(game.id); loadFeedback(game.id);
+    if (!sameProject(state.detail, game)) {
+      showProject(game); loadFeedback(game.id);
     }
     return;
   }
-  renderDetail(game); prepareProject(game); loadExtras(game); resetFeedback(game.id); openDialog($('itemDialog'), $('searchInput')); loadFeedback(game.id); document.dispatchEvent(new CustomEvent('game-viewed',{detail:{gameId:game.id}}));
+  showProject(game); openDialog($('itemDialog'), $('searchInput')); loadFeedback(game.id); document.dispatchEvent(new CustomEvent('game-viewed',{detail:{gameId:game.id}}));
   const intent=new URL(location.href).searchParams;
   if(intent.get('change')==='1')$('requestChange').click();
   if(intent.get('edit')==='1'&&state.isAdmin)openInlineEditor();
 }
 
-export function catalogueReady() { render(); syncDetail(); }
+// A failed download leaves the shortened descriptions searchable and is tried
+// again on the next keystroke.
+function prepareSearch() {
+  loadSearchText(state.games).then(loaded => { if (loaded && state.query.trim()) render(); }).catch(() => {});
+}
+export function catalogueReady() { render(); syncDetail(); if (state.query.trim()) prepareSearch(); }
 
 export function bindEvents() {
   bindRedditScoreTooltips($('itemList'));
@@ -68,7 +84,8 @@ export function bindEvents() {
   });
   $('infoDialog').addEventListener('close', () => { $('deleteConfirm').hidden = true; });
   $('collectionFilters').addEventListener('submit', event => { event.preventDefault(); navigation.replace(); });
-  $('searchInput').addEventListener('input', event => { state.query = event.target.value; render(); navigation.schedule(); });
+  $('searchInput').addEventListener('focus', prepareSearch);
+  $('searchInput').addEventListener('input', event => { state.query = event.target.value; render(); navigation.schedule(); prepareSearch(); });
   for (const [id, key] of [['categorySelect', 'category'], ['platformSelect', 'platform'], ['sortSelect', 'sort']]) {
     $(id).addEventListener('change', event => applyFilter(key, event.target.value));
   }
@@ -108,7 +125,7 @@ export function bindEvents() {
       const game = state.games.find(entry => entry.id === item.dataset.item);
       if (!game) return;
       navigation.push(() => { state.game = game.id; });
-      renderDetail(game); prepareProject(game); loadExtras(game); resetFeedback(game.id); openDialog(dialog, item); loadFeedback(game.id); document.dispatchEvent(new CustomEvent('game-viewed',{detail:{gameId:game.id}})); return;
+      showProject(game); openDialog(dialog, item); loadFeedback(game.id); document.dispatchEvent(new CustomEvent('game-viewed',{detail:{gameId:game.id}})); return;
     }
     if (event.target.closest('[data-open-info]')) { openDialog($('infoDialog'), event.target.closest('button')); return; }
     if (event.target.closest('#shareGame')) {
@@ -138,5 +155,5 @@ export function bindEvents() {
   document.addEventListener('error', event => {
     if (event.target.tagName === 'IMG') event.target.closest('.game-image')?.classList.add('game-image--missing');
   }, true);
-  navigation.listen(() => { restoreLocation(); render(); syncDetail(); });
+  navigation.listen(() => { restoreLocation(); catalogueReady(); });
 }

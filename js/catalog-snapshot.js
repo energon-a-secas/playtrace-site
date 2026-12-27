@@ -1,4 +1,5 @@
 import { validateCatalog } from './collection.js';
+import { expandCatalog } from './catalog-compact.js';
 
 // The static export is the primary browse source: it is served by the page
 // host, so a visit reads no database rows. GitHub runs the hourly publish only
@@ -6,12 +7,12 @@ import { validateCatalog } from './collection.js';
 // (the newest 200 updates, one cached request). The full paginated walk is the
 // fallback when the export is missing, too old, or more than a page behind.
 export async function loadPublicSnapshot(signal, maxAge = 86400000) {
-  const response = await fetch('/data/public-catalog.json', { signal, cache: 'no-cache' });
+  const response = await fetch('/data/browse-catalog.json', { signal, cache: 'no-cache' });
   if (!response.ok) throw new Error('The saved collection is unavailable.');
   const value = await response.json(), age = Date.now() - Date.parse(value.snapshotAt);
   // A small negative age tolerates a visitor clock that runs slightly behind.
   if (!Number.isFinite(age) || age < -600000 || age > maxAge) throw new Error('The saved collection is out of date.');
-  return validateCatalog(value);
+  return validateCatalog(expandCatalog(value));
 }
 
 const newestFirst = (a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id);

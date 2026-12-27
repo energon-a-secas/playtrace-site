@@ -5,7 +5,7 @@ import { query, getGame } from './store.mjs';
 import { acquire, release } from './lease.mjs';
 import { applyDetails, effectiveProjectUrl } from './details.mjs';
 import { projectScoresQuery, bestScores, publicScore } from './reddit-scores.mjs';
-import { storeCategory } from './taxonomy.mjs';
+import { headlineCategory, storeCategory } from './taxonomy.mjs';
 import { plainExcerpt } from './source-evidence.mjs';
 import { verifiedSteamDemo } from '../../js/steam-demo.js';
 
@@ -107,7 +107,7 @@ export async function enrichGames(db, games) {
     if (Object.hasOwn(details,'summary')) editedSummaries.add(id);
     if (Object.hasOwn(details,'category')) editedCategories.add(id);
   });
-  const [extra, overrides, cache, scores, aliases] = await db.batch([
+  const [extra, overrides, cache, scores, aliases, categories] = await db.batch([
     query(db, 'SELECT e.game_id,e.project_url,e.payload_json FROM json_each(?) j CROSS JOIN project_enrichment e ON e.game_id=j.value', JSON.stringify(games.map(game=>game.id))),
     query(db, 'SELECT o.game_id,o.preview_json FROM json_each(?) j CROSS JOIN preview_overrides o ON o.game_id=j.value', JSON.stringify(games.map(game => game.id))),
     query(db, 'SELECT c.app_id,c.payload_json FROM json_each(?) j CROSS JOIN steam_cache c ON c.app_id=j.value', JSON.stringify([...new Set(games.map(game => steamAppId(game.projectUrl)).filter(Boolean))])),
@@ -115,11 +115,13 @@ export async function enrichGames(db, games) {
     // game_aliases has no game_id index: scanning the small table once and
     // testing membership reads far fewer rows than a probe per requested id.
     query(db, 'SELECT alias_id,game_id FROM game_aliases WHERE game_id IN(SELECT value FROM json_each(?)) AND NOT EXISTS(SELECT 1 FROM removals WHERE game_id=alias_id) ORDER BY alias_id', JSON.stringify(games.map(game=>game.id))),
+    query(db, 'SELECT id FROM game_categories'),
   ]);
   const previews = new Map(overrides.results.map(row => [row.game_id, JSON.parse(row.preview_json)]));
   const stores = new Map(cache.results.filter(row => row.payload_json).map(row => [row.app_id, JSON.parse(row.payload_json)]));
   const enriched = new Map(extra.results.map(row=>[row.game_id,row]));
   const reddit = bestScores(scores.results);
+  const available = new Set(categories.results.map(row => row.id));
   return games.map(game => {
     const record = enriched.get(game.id);
     const availability = record?.project_url === game.projectUrl ? JSON.parse(record.payload_json) : null;
@@ -143,7 +145,8 @@ export async function enrichGames(db, games) {
     const automaticSummary=/^Source post by u\/[^:]+:/.test(game.summary)
       || (source.reviewStatus==='source-described'&&source.posts.some(post=>post.excerpt===source.summary));
     const summary=!editedSummaries.has(game.id)&&automaticSummary&&storeDescription?storeDescription:game.summary;
-    const category=game.category==='other'&&!editedCategories.has(game.id)?storeCategory(steam?.genres||availability?.genres)||game.category:game.category;
+    const sourcePost=game.posts.find(post=>`g_${post.id}`===game.id)||game.posts[0];
+    const category=game.category==='other'&&!editedCategories.has(game.id)?storeCategory(steam?.genres||availability?.genres)||headlineCategory(`${game.title}\n${sourcePost.title}`,available)||game.category:game.category;
     const previousIds=aliases.results.filter(row=>row.game_id===game.id).map(row=>row.alias_id);
     return { ...game, ...(previousIds.length?{aliases:previousIds}:{}), redditScore: publicScore(reddit.get(game.id),game.posts), category, stage, platforms, summary, ...(availability ? {availability} : {}), ...(name ? {title: name.title} : {}), preview, ...(steam ? { steam } : {}) };
   });

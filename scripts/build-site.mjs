@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { validateCatalog } from '../js/collection.js';
 import { escHtml as e } from '../js/utils.js';
 import { gamePageContent, gameDescription, gameStructuredData, previewUrl } from '../js/game-page-view.js';
+import { compactCatalog, searchText } from '../js/catalog-compact.js';
 import { projectPath } from '../js/project-url.js';
 import { highlightPanels, highlightImageHints } from '../js/highlight-view.js';
 import { collectInsightPages } from '../js/insight-snapshot.js';
@@ -89,7 +90,13 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   for(const dir of ['css','js','assets'])await cp(path.join(root,dir),path.join(out,dir),{recursive:true,filter:source=>!source.endsWith('.md')});
   for(const file of await readdir(root))if(/\.(html|png|jpe?g|svg|ico|webmanifest)$/.test(file)||['robots.txt','llms.txt'].includes(file))await cp(path.join(root,file),path.join(out,file));
   await mkdir(path.join(out,'data'),{recursive:true});
+  // The publisher rebuilds from the full export during an API outage; visitors
+  // load the smaller browse index and one file per project they open.
   await writeFile(path.join(out,'data/public-catalog.json'),JSON.stringify({...checked,snapshotAt}));
+  await writeFile(path.join(out,'data/browse-catalog.json'),JSON.stringify(compactCatalog({...checked,snapshotAt})));
+  await writeFile(path.join(out,'data/search-text.json'),JSON.stringify(searchText(checked)));
+  await mkdir(path.join(out,'data/games'),{recursive:true});
+  for(const game of checked.games)await writeFile(path.join(out,'data/games',`${game.id}.json`),JSON.stringify(game));
   if(insights)await writeFile(path.join(out,'data/community-insights.json'),JSON.stringify(insights));
   if(weekly){
     await writeFile(path.join(out,'data/weekly-brief.json'),JSON.stringify(weekly.brief));

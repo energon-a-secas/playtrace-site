@@ -14,6 +14,29 @@ export function storeCategory(genres = []) {
   const found = [...new Set(genres.map(value => names[String(value).toLowerCase().replaceAll('-', ' ')]).filter(Boolean))];
   return found.length === 1 ? found[0] : null;
 }
+// Named genres in a headline, most specific first: a "horror card game" is
+// horror, a "roguelike deckbuilder" is a card game.
+const HEADLINE_GENRES = [
+  ['horror', /\bhorror\b/i],
+  ['racing', /\b(?:racing|racer)\b/i],
+  ['card-game', /\b(?:deck[ -]?build(?:er|ing)|card (?:game|battler)|tcg|ccg|solitaire)\b/i],
+  ['survival', /\b(?:survival|survivors?[ -]?like)\b/i],
+  ['platformer', /\bplatformer\b/i],
+  ['rpg', /\b(?:rogue[ -]?li[kt]e|j?rpg|arpg|mmorpg|dungeon crawler)\b/i],
+  ['strategy', /\b(?:strategy|tower defen[sc]e|rts|chess)\b/i],
+  ['puzzle', /\b(?:puzzle|puzzler|sudoku|match[ -]3)\b/i],
+  ['action', /\b(?:shooter|fps|shmup|bullet hell|beat[ -]?'?em[ -]?up)\b/i],
+  ['simulation', /\b(?:simulator|simulation|tycoon|city[ -]?builder|farming)\b/i],
+];
+// For projects the source text and the store left as "other". `available` is
+// the live category list: a genre that is not in it must never be returned.
+export function headlineCategory(headline, available) {
+  for (const [id, pattern] of HEADLINE_GENRES) {
+    const match = available.has(id) && pattern.exec(headline);
+    if (match && !/\b(?:not|no|isn['’]t|without)(?: an?| the)?\s*$/i.test(headline.slice(0, match.index))) return id;
+  }
+  return null;
+}
 function affirmative(value, pattern, future = false, historical = false) {
   return value.split(/[.!?;\n]+/).some(sentence => {
     if (future && /\b(soon|coming|will|planned|planning|hope|want|next week|next month)\b/i.test(sentence)) return false;
