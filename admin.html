@@ -161,6 +161,7 @@
       </section>
       <section id="submissionsPanel" aria-labelledby="submissionsTitle" hidden>
         <div class="admin-section-heading"><div><h3 id="submissionsTitle">Submitted games</h3><p>Sent by makers. Nothing is public until you approve it.</p></div><div class="admin-inline"><label class="sr-only" for="submissionStatus">Submission status</label><select id="submissionStatus" class="select"><option value="open">Waiting for review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select><button id="refreshSubmissions" type="button" class="btn btn--secondary">Refresh</button></div></div>
+        <div class="admin-inline"><p id="submissionSwitchState" role="status"></p><button id="submissionSwitch" type="button" class="btn btn--secondary" hidden>Open the form</button></div>
         <div id="submissionEntries"></div>
       </section>
       <section id="highlightsPanel" aria-labelledby="highlightsAdminTitle" hidden>

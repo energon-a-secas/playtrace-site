@@ -22,7 +22,7 @@ import { signalProtection } from './limits.mjs';
 import { text } from './validation.mjs';
 import { feedbackConfigured, publicFeedback, ownFeedback, feedbackEntry, writeFeedback, hideFeedback } from './feedback.mjs';
 import { adminConfigured, authorizeAdmin, members } from './admin.mjs';
-import { submitGame, ownSubmissions, submissionQueue, resolveSubmission } from './submissions.mjs';
+import { submitGame, ownSubmissions, submissionQueue, resolveSubmission, submissionsOpen, switchSubmissions } from './submissions.mjs';
 import { submitChange, inbox, resolveChange } from './requests.mjs';
 import { editorGame, editPreview } from './editor.mjs';
 import { editDetails } from './details.mjs';
@@ -81,7 +81,7 @@ const routes = [
   [/^\/games\/(g_[a-z0-9]{5,12})\/(price|follow)$/, ['PUT', 'DELETE'], 'mutation'],
   [/^\/submissions$/, ['POST'], 'submission'],
   [/^\/submissions\/mine$/, ['GET'], 'ownSubmissions'],
-  [/^\/admin\/submissions$/, ['GET'], 'editorSubmissions'],
+  [/^\/admin\/submissions$/, ['GET', 'PUT'], 'editorSubmissions'],
   [/^\/admin\/submissions\/([a-f0-9-]{36})$/, ['PUT'], 'editorSubmission'],
   [/^\/admin\/catalog$/, ['POST'], 'import'],
   [/^\/admin\/ingest$/, ['POST'], 'ingest'],
@@ -107,7 +107,7 @@ async function status(env) {
   const ing = env.DB ? await meta(env.DB, 'ingestion') : null;
   const history = env.DB ? await meta(env.DB, 'history') : null;
   const protection = accountConfigured(env) ? signalProtection(env) : 'unconfigured';
-  return { schemaVersion: 1, capabilities: { ratings: feedbackConfigured(env), research: feedbackConfigured(env), catalog: Boolean(head), feedback: feedbackConfigured(env), quiz: feedbackConfigured(env), changeRequests: feedbackConfigured(env), submissions: feedbackConfigured(env), admin: adminConfigured(env), steam: Boolean(env.DB), signals: protection !== 'unconfigured',
+  return { schemaVersion: 1, capabilities: { ratings: feedbackConfigured(env), research: feedbackConfigured(env), catalog: Boolean(head), feedback: feedbackConfigured(env), quiz: feedbackConfigured(env), changeRequests: feedbackConfigured(env), submissions: Boolean(env.DB) && await submissionsOpen(env.DB, env), admin: adminConfigured(env), steam: Boolean(env.DB), signals: protection !== 'unconfigured',
     following: accountConfigured(env), ingestion: ingestionConfigured(env), mediaStorage: mediaConfigured(env) && strongSecret(env.OPERATOR_TOKEN) },
   ingestion: { state: !ingestionConfigured(env) ? 'unconfigured' : ing?.state || 'never',
     lastAttemptAt: ing?.lastAttemptAt || null, lastSuccessAt: ing?.lastSuccessAt || null, coverageThrough: ing?.coverageThrough || null, errorCode: ing?.errorCode || null },
@@ -221,7 +221,7 @@ export function createWorker(overrides = {}) {
           else if (action === 'editorInbox') result = json(await inbox(db, url.searchParams.get('status'), url.searchParams.get('cursor')));
           else if (action === 'editorQuiz') result = json(await quizMetrics(db));
           else if (action === 'editorRequest') result = json(await resolveChange(db, match[1], await readJson(request), admin, deps));
-          else if (action === 'editorSubmissions') result = json(await submissionQueue(db, url.searchParams.get('status')));
+          else if (action === 'editorSubmissions') result = json(request.method === 'PUT' ? await switchSubmissions(db, await readJson(request), admin, deps) : await submissionQueue(db, url.searchParams.get('status')));
           else if (action === 'editorSubmission') {
             const body = await readJson(request); changedPublic = body?.status === 'approved';
             result = json(await resolveSubmission(db, match[1], body, admin, deps));

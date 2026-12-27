@@ -4,6 +4,7 @@ import { mkdtemp,readFile,rm,access } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { buildSite } from '../scripts/build-site.mjs';
+import { atomFeed } from '../scripts/landing-pages.mjs';
 import { searchUpdates,submittedUrls,INDEXNOW_KEY } from '../scripts/search-updates.mjs';
 import { gamePageTitle } from '../js/game-page-view.js';
 import { fixtureCatalog,fixtureGame } from '../worker/tests/helpers.mjs';
@@ -47,4 +48,9 @@ test('page titles say what kind of game it is when there is room',()=>{
   assert.equal(title({category:'rpg'}),'Etherfall: RPG | Playtrace');
   assert.equal(title({category:'other'}),'Etherfall | Playtrace');
   assert.equal(title({category:'action',title:'x'.repeat(60)}),`${'x'.repeat(60)} | Playtrace`);
+});
+test('a character that XML forbids cannot break the feed',()=>{
+  const [game]=games(1,{title:'Lantern \uffff\ufffe\u0001\ud800Keep 🚀',summary:'Fine'});
+  const feed=atomFeed([game],'2026-10-10T12:00:00.000Z');
+  assert.match(feed,/<title>Lantern Keep 🚀<\/title>/);assert.doesNotMatch(feed,/[\u0001\ufffe\uffff]|\p{Cs}/u);
 });

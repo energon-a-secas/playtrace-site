@@ -37,10 +37,24 @@ export async function mutationLimit(db, env, subject, request, kind, nowMs) {
     if (!await take(db, key, limit, expires, now)) throw new ApiError('RATE_LIMITED', 'Please wait before trying again.', 429, expires - now);
   }
 }
+// One IPv6 connection owns a whole /64, so its addresses count as one network.
+export function clientNetwork(ip) {
+  if (!ip || !/^[\da-fA-F:.]{1,64}$/.test(ip)) return null;
+  if (!ip.includes(':')) return ip;
+  let host;
+  try { host = new URL(`http://[${ip}]/`).hostname.slice(1, -1); } catch { return null; }
+  const [head, tail] = host.split('::'), left = head ? head.split(':') : [], right = tail ? tail.split(':') : [];
+  const groups = [...left, ...Array(8 - left.length - right.length).fill('0'), ...right];
+  if (groups.slice(0, 5).every(group => group === '0') && groups[5] === 'ffff') {
+    const [high, low] = groups.slice(6).map(group => parseInt(group, 16));
+    return [high >> 8, high & 255, low >> 8, low & 255].join('.');
+  }
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}
 // Hourly limits for forms that need no account: one bucket per browser and one per network.
 export async function guestWriteLimit(db, env, request, reporter, scope, { browser, network }, nowMs, message) {
-  const ip = request.headers.get('CF-Connecting-IP');
-  if (!ip || !/^[\da-fA-F:.]{1,64}$/.test(ip)) throw invalid('This request could not be verified.');
+  const ip = clientNetwork(request.headers.get('CF-Connecting-IP'));
+  if (!ip) throw invalid('This request could not be verified.');
   const now = Math.floor(nowMs / 1000), hour = Math.floor(now / 3600), expires = (hour + 1) * 3600;
   const source = await hmac(env.RATE_LIMIT_SECRET, `${scope}:${new Date(nowMs).toISOString().slice(0, 10)}:${ip}`);
   await query(db, 'DELETE FROM rate_limits WHERE expires_at<=?', now).run();
