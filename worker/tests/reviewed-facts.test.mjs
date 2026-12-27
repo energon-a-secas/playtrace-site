@@ -8,7 +8,7 @@ import { refreshSourceRecords } from '../src/source-evidence.mjs';
 import { publicCacheKey } from '../src/public-cache.mjs';
 import { ingest } from '../src/ingestion.mjs';
 import { projectLinks } from '../src/project-links.mjs';
-import { classifySource, storeCategory } from '../src/taxonomy.mjs';
+import { classifySource, headlineCategory, storeCategory } from '../src/taxonomy.mjs';
 
 test('demo announcements stay playable rather than a full release, and mixed store genres stay uncertain',()=>{
   assert.equal(classifySource('I released the demo for my game on Steam').stage,'playable');
@@ -18,7 +18,22 @@ test('demo announcements stay playable rather than a full release, and mixed sto
   assert.equal(storeCategory(['Action','RPG']),null);
   assert.equal(storeCategory(['Indie','Casual']),null);
 });
+test('a genre named in the headline is used only when it is in the live category list',()=>{
+  const all=new Set(['horror','racing','card-game','rpg','action','other']);
+  assert.equal(headlineCategory('I made a horror card game in two weeks',all),'horror');
+  assert.equal(headlineCategory('A cozy roguelike deckbuilder',all),'card-game');
+  assert.equal(headlineCategory('My FPS level generator',all),'action');
+  assert.equal(headlineCategory('This is not a racing game',all),null);
+  assert.equal(headlineCategory('Feedback wanted on my game',all),null);
+  assert.equal(headlineCategory('I made a horror game',new Set(['action','other'])),null);
+});
 const deps={now:()=>NOW};
+test('uncategorised projects get the genre in their headline unless an admin chose Other',async()=>{
+  const {DB:db}=fixtureEnv(),seed=fixtureCatalog();seed.games[0].category='other';seed.games[0].posts[0].title='I built a tower defence game';await importCatalog(db,seed);
+  let game=(await catalog(db)).games[0];assert.equal(game.category,'strategy');
+  await editDetails(db,game.id,{mode:'edit',revision:0,details:{...detailsOf(game),category:'other'}},{subject:'owner'},deps);
+  game=(await catalog(db)).games[0];assert.equal(game.category,'other');db.close();
+});
 function fact(db,field,value,url='https://www.reddit.com/r/aigamedev/comments/abc12/'){db.sql.prepare('INSERT INTO project_facts VALUES(?,?,?,?,?,?)').run('g_abc12',field,JSON.stringify(value),url,'Reviewed public source excerpt',new Date(NOW).toISOString());}
 test('reviewed facts survive imports while explicit admin edits remain authoritative',async()=>{
   const {DB:db}=fixtureEnv(),seed=fixtureCatalog();await importCatalog(db,seed);fact(db,'category','adventure');fact(db,'title','Pattern Garden');

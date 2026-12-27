@@ -116,6 +116,12 @@ function renderOverview() {
 
 }
 
+// The two parts of an open project that arrive after its browse entry.
+export function renderSourceText(game) {
+  $('itemDialogDescription').textContent = game.summary;
+  $('gameTimeline').innerHTML = game.posts.map(post => `<li><div class="timeline__date"><time datetime="${e(post.createdAt)}">${e(dateLabel(post.createdAt))}</time><span>${e(label(post.kind))}</span></div><h4>${sourceLink(post.url, post.title)}</h4><p>${e(post.excerpt)}</p></li>`).join('');
+}
+
 export function renderDetail(game) {
   state.detail = game; state.detailSignals = null; state.detailSignalError = '';
   $('itemDialogTitle').textContent = game.title;
@@ -126,7 +132,6 @@ export function renderDetail(game) {
   $('itemDialogMedia').innerHTML = image(game);
   $('itemDialogCategory').textContent = `${genre(game.category)} · ${label(game.stage)}${game.reviewStatus === 'source-described' ? ' · Source-described' : ''}`;
   $('itemDialogAuthor').innerHTML = `Shared by <button class="text-button" type="button" data-author="${e(game.author.name)}">u/${e(game.author.name)}</button>`;
-  $('itemDialogDescription').textContent = game.summary;
   $('itemDialogDescription').hidden = Boolean(sourceHeadline(game)) && sourceOnlySummary(game);
   $('itemDialogFacts').innerHTML = `<div><dt>First shared</dt><dd>${e(dateLabel(game.firstSeenAt))}</dd></div><div><dt>Latest update</dt><dd>${e(dateLabel(game.updatedAt))}</dd></div>${game.distribution ? `<div><dt>Project platform</dt><dd>${sourceLink(game.distribution.url, game.distribution.label)}</dd></div>` : ''}${game.platforms.length ? `<div><dt>Runs on</dt><dd>${e(game.platforms.join(', '))}</dd></div>` : ''}`;
   $('itemDialogTags').innerHTML = (game.distribution ? `<li class="platform-badge">${icon(game.distribution.id)}${e(game.distribution.label)}</li>` : '') + game.tags.map(tag => `<li>${e(tag)}</li>`).join('');
@@ -138,7 +143,7 @@ export function renderDetail(game) {
   $('inlineProjectEditor').hidden = true; $('quickImagePanel').hidden = true; $('fullImageEditor').href = `/admin/?game=${game.id}#projectImageTitle`;
   $('editThumbnail').hidden = !state.isAdmin; $('editProject').hidden = !state.isAdmin; if (!state.isAdmin) $('inlineProjectEditor').hidden = true;
   $('projectSource').setAttribute('aria-label', `${game.preview.kind === 'video' ? 'Watch original post on Reddit' : 'Original post'} (opens in a new tab)`);
-  $('gameTimeline').innerHTML = game.posts.map(post => `<li><div class="timeline__date"><time datetime="${e(post.createdAt)}">${e(dateLabel(post.createdAt))}</time><span>${e(label(post.kind))}</span></div><h4>${sourceLink(post.url, post.title)}</h4><p>${e(post.excerpt)}</p></li>`).join('');
+  renderSourceText(game);
   $('itemDialogSource').textContent = `${game.preview.storage === 'r2' ? 'Preview stored with permission recorded.' : 'Preview hosted at its original source.'} Listing does not imply creator verification or an offer for sale.`;
   $('timelineCount').textContent = `${game.posts.length} source ${game.posts.length === 1 ? 'post' : 'posts'}`;
   renderAccount();

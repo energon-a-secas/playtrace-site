@@ -231,9 +231,9 @@ const words = value => value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 const searchIndex = new WeakMap();
 function searchable(game, catalog) {
   const genre = categoryLabel(game.category, catalog), saved = searchIndex.get(game);
-  if (saved?.genre === genre) return saved;
+  if (saved?.genre === genre && saved.summary === game.summary) return saved;
   const text = [game.title, game.summary, game.author.name, game.category, genre, game.distribution?.label || '', ...game.tags, ...game.platforms].join(' ').toLocaleLowerCase();
-  const entry = { genre, text, joined: words(text).join('') };
+  const entry = { genre, summary: game.summary, text, joined: words(text).join('') };
   searchIndex.set(game, entry); return entry;
 }
 // Words match in any order. Longer queries also ignore spaces and hyphens, so
