@@ -4,8 +4,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { validateCatalog } from '../js/collection.js';
 import { escHtml as e } from '../js/utils.js';
-import { gamePageContent, gameDescription, gameStructuredData, previewUrl } from '../js/game-page-view.js';
+import { gamePageContent, gameDescription, gamePageTitle, gameStructuredData, previewUrl } from '../js/game-page-view.js';
 import { compactCatalog, searchText } from '../js/catalog-compact.js';
+import { landingPages, landingNav, landingContent, landingDescription, landingSchema, atomFeed } from './landing-pages.mjs';
+import { searchUpdates, submittedUrls, INDEXNOW_KEY } from './search-updates.mjs';
 import { projectPath } from '../js/project-url.js';
 import { highlightPanels, highlightImageHints } from '../js/highlight-view.js';
 import { collectInsightPages } from '../js/insight-snapshot.js';
@@ -78,7 +80,7 @@ export function metaPage(html,{title,description,url,image=origin+'/og-preview.j
   const tags=`<meta name="description" content="${e(description)}"><link rel="canonical" href="${e(url)}"><meta name="robots" content="${noindex?'noindex, follow':'index, follow'}"><meta property="og:site_name" content="Playtrace"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${e(url)}"><meta property="og:image" content="${e(image)}"><meta property="og:image:alt" content="${e(title)}"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(description)}"><meta name="twitter:image" content="${e(image)}">${schema?`<script type="application/ld+json">${jsonScript(schema)}</script>`:''}`;
   return html.replace('</head>',tags+'\n</head>');
 }
-export async function buildSite({catalog,highlights,insights,savedHistory,priorSnapshot,out=path.join(root,'_site')}={}){
+export async function buildSite({catalog,highlights,insights,savedHistory,priorSnapshot,submitted,out=path.join(root,'_site')}={}){
   const checked=validateCatalog(catalog),snapshotAt=catalog.snapshotAt||catalog.generatedAt;
   if(!checked.games.length)throw new Error('Refusing to publish an empty collection.');
   if(insights&&(insights.generatedAt!==checked.generatedAt||insights.games.length!==checked.games.length||new Set(insights.games.map(game=>game.id)).size!==checked.games.length||insights.games.some(game=>!checked.games.some(item=>item.id===game.id))))throw new Error('Catalogue and insights must describe the same complete revision.');
@@ -122,12 +124,13 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const shell=(main,data='')=>`${head.replace('</head>','<link rel="stylesheet" href="/css/game-page.css"></head>')}<body data-page="game"><a class="skip-link" href="#main">Skip to content</a>${header}<main id="main" class="game-page" tabindex="-1">${main}</main>${footer}<div id="app-toast" class="toast" role="status" aria-live="polite"></div>${data}<script type="module" src="/js/usage.js"></script></body></html>`;
   const urls=[{path:'/'},{path:'/browse/'},{path:'/about/'},{path:'/insights/'}],manifest=[];
   const ordered=[...checked.games].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
+  const landings=landingPages(checked),landingFor=new Map(landings.filter(page=>page.genre).map(page=>[page.genre,page]));
   for(const game of ordered){
     const route=projectPath(game),related=ordered.filter(other=>other.id!==game.id&&(other.author.name===game.author.name||(game.category!=='other'&&other.category===game.category))).slice(0,3);
-    const relatedHtml=related.length?`<section class="game-page-related"><h2>Keep exploring</h2><ul>${related.map(other=>`<li><a href="${projectPath(other)}">${previewUrl(other)?`<img src="${e(previewUrl(other))}" alt="" width="480" height="270" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<strong>${e(other.title)}</strong><small>u/${e(other.author.name)}</small></a></li>`).join('')}</ul></section>`:'';
+    const relatedHtml=related.length?`<section class="game-page-related"><h2>Keep exploring</h2><ul>${related.map(other=>`<li><a href="${projectPath(other)}">${previewUrl(other)?`<img src="${e(previewUrl(other))}" alt="" width="480" height="270" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<strong>${e(other.title)}</strong><small>u/${e(other.author.name)}</small></a></li>`).join('')}</ul>${landingFor.has(game.category)?`<p><a class="text-link" href="${landingFor.get(game.category).route}">More ${e(landingFor.get(game.category).title)}</a></p>`:''}</section>`:'';
     const html=metaPage(shell(`<p id="gameFreshness" class="field__hint" role="status"></p><div id="gameContent">${gamePageContent(game,checked)}</div>${relatedHtml}${feedback}`,
       `<script type="application/json" id="gameData">${jsonScript({...checked,games:[game],snapshotAt})}</script><script type="module" src="/js/game-page.js"></script>`),
-      {title:`${game.title} | Playtrace`,description:gameDescription(game),url:origin+route,image:previewUrl(game)||undefined,schema:gameStructuredData(game,checked),noindex:!indexable(game)});
+      {title:gamePageTitle(game,checked),description:gameDescription(game),url:origin+route,image:previewUrl(game)||undefined,schema:gameStructuredData(game,checked),noindex:!indexable(game)});
     await mkdir(path.join(out,route),{recursive:true});await writeFile(path.join(out,route,'index.html'),html);
     if(indexable(game))urls.push({path:route});
     manifest.push({id:game.id,path:route,title:game.title,indexable:indexable(game)});
@@ -137,12 +140,17 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
       await mkdir(path.join(out,oldRoute),{recursive:true});await writeFile(path.join(out,oldRoute,'index.html'),redirect);
     }
   }
+  for(const page of landings){
+    const html=metaPage(shell(landingContent(page,landings,checked)).replace('data-page="game"','data-page="directory"'),{title:`${page.title} | Playtrace`,description:landingDescription(page),url:origin+page.route,schema:landingSchema(page)});
+    await mkdir(path.join(out,page.route),{recursive:true});await writeFile(path.join(out,page.route,'index.html'),html);urls.push({path:page.route});
+  }
+  await writeFile(path.join(out,'feed.xml'),atomFeed(ordered.filter(indexable),snapshotAt));
   const pageSize=75,totalPages=Math.ceil(ordered.length/pageSize);
   for(let page=0;page<totalPages;page++){
     const route=page?`/games/page-${page+1}/`:'/games/';
     const links=ordered.slice(page*pageSize,(page+1)*pageSize).map(game=>`<li><a href="${projectPath(game)}">${e(game.title)}</a><small>u/${e(game.author.name)} · ${e(game.stage)}${game.distribution?` · ${e(game.distribution.label)}`:''}</small></li>`).join('');
     const nav=Array.from({length:totalPages},(_,i)=>`<a href="${i?`/games/page-${i+1}/`:'/games/'}" ${i===page?'aria-current="page"':''}>${i+1}</a>`).join('');
-    const html=metaPage(shell(`<h1>Community game directory</h1><p>${ordered.length} source-linked projects. <a href="/browse/">Browse with filters ↗</a></p><ol class="directory-list">${links}</ol><nav class="directory-pagination" aria-label="Directory pages">${nav}</nav>`).replace('data-page="game"','data-page="directory"'),{title:`Game directory${page?` · Page ${page+1}`:''} | Playtrace`,description:'Explore the community’s games, with links to project pages, creators and original source posts.',url:origin+route});
+    const html=metaPage(shell(`<h1>Community game directory</h1><p>${ordered.length} source-linked projects. <a href="/browse/">Browse with filters ↗</a></p>${page?'':landingNav(landings)}<ol class="directory-list">${links}</ol><nav class="directory-pagination" aria-label="Directory pages">${nav}</nav>`).replace('data-page="game"','data-page="directory"'),{title:`Game directory${page?` · Page ${page+1}`:''} | Playtrace`,description:`${page?`Page ${page+1} of ${totalPages}. `:''}Explore the community’s games, with links to project pages, creators and original source posts.`,url:origin+route});
     await mkdir(path.join(out,route),{recursive:true});await writeFile(path.join(out,route,'index.html'),html);urls.push({path:route});
   }
   for(const [file,[title,description]]of Object.entries(metadata)){
@@ -150,6 +158,8 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
     const html=metaPage(source,{title,description,url:origin+(pageRoutes[file]||'/'),noindex:['research.html','quiz.html'].includes(file),schema:file==='index.html'?{'@context':'https://schema.org','@type':'WebSite',name:'Playtrace',url:origin+'/',description}:null});
     await writeFile(path.join(out,file),html);
   }
+  const homeOut=await readFile(path.join(out,'index.html'),'utf8');
+  await writeFile(path.join(out,'index.html'),homeOut.replace('<!-- landing-nav -->',landingNav(landings)).replace('</head>','<link rel="alternate" type="application/atom+xml" title="Playtrace: new games" href="/feed.xml">\n</head>'));
   const browseOut=await readFile(path.join(out,'browse.html'),'utf8');
   await writeFile(path.join(out,'browse.html'),browseOut.replace('<div class="collection-footer">','<div class="collection-footer"><a class="text-link" href="/games/">Game directory</a>'));
   // GitHub Pages serves directory indexes. Keep legacy filenames as redirects
@@ -162,6 +172,8 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   }
   // lastmod is omitted rather than pretending every fetch changes the content.
   await writeFile(path.join(out,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(url=>`<url><loc>${e(origin+url.path)}</loc></url>`).join('')}</urlset>\n`);
+  await writeFile(path.join(out,`${INDEXNOW_KEY}.txt`),INDEXNOW_KEY);
+  await writeFile(path.join(out,'data/search-updates.json'),JSON.stringify(searchUpdates(urls.map(url=>origin+url.path),submitted)));
   await writeFile(path.join(out,'data/page-manifest.json'),JSON.stringify({generatedAt:snapshotAt,games:manifest}));
   const assetVersion=await versionAssets(out);
   return {games:ordered.length,indexableGames:manifest.filter(game=>game.indexable).length,directoryPages:totalPages,sitemapUrls:urls.length,assetVersion,out};
@@ -197,7 +209,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     }
   }
   const history=insights&&arg<0?await fetchPreviousInsights(fetcher):{};
-  const result=await buildSite({catalog,highlights,insights,...history,...(outArg>=0?{out:path.resolve(process.argv[outArg+1])}:{})});
+  const submitted=arg<0?await submittedUrls():null;
+  const result=await buildSite({catalog,highlights,insights,submitted,...history,...(outArg>=0?{out:path.resolve(process.argv[outArg+1])}:{})});
   console.log(JSON.stringify({...result,source},null,2));
   await output('publish','true');
 }

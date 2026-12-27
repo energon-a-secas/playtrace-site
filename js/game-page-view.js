@@ -7,6 +7,13 @@ import { linkBroken } from './link-health.js';
 import { linkCheckMarkup } from './link-check-view.js';
 
 export const previewUrl = game => game.preview.posterUrl || (game.preview.kind === 'image' ? game.preview.url : null);
+// "Etherfall: action browser game" says what the page is in a result list.
+export function gamePageTitle(game,catalog) {
+  const kind=[game.category==='other'?'':categoryLabel(game.category,catalog),game.platforms.includes('Browser')?'browser':''].filter(Boolean).join(' ').replace(/ game\b/i,'');
+  const phrase=kind==='RPG'?kind:`${kind.replace(/^(?!RPG)./,letter=>letter.toLowerCase())} game`;
+  const title=`${game.title}: ${phrase} | Playtrace`;
+  return kind&&title.length<=65?title:`${game.title} | Playtrace`;
+}
 export function gameDescription(game) {
   const description = !sourceOnlySummary(game) && game.summary?.trim();
   return (description || `${game.title}, shared by u/${game.author.name}. Explore its screenshots, development history and player feedback on Playtrace.`).replace(/\s+/g,' ').slice(0,170);
@@ -14,7 +21,7 @@ export function gameDescription(game) {
 export function gameStructuredData(game,catalog) {
   const url=`https://playtrace.neorgon.com${projectPath(game)}`,image=previewUrl(game);
   return {'@context':'https://schema.org','@graph':[
-    {'@type':'WebPage','@id':url,url,name:`${game.title} | Playtrace`,description:gameDescription(game),mainEntity:{'@id':url+'#game'},breadcrumb:{'@id':url+'#breadcrumbs'}},
+    {'@type':'WebPage','@id':url,url,name:gamePageTitle(game,catalog),description:gameDescription(game),mainEntity:{'@id':url+'#game'},breadcrumb:{'@id':url+'#breadcrumbs'}},
     {'@type':'VideoGame','@id':url+'#game',name:game.title,url,description:gameDescription(game),...(image?{image}:{}),
       ...(game.category!=='other'?{genre:categoryLabel(game.category,catalog)}:{}),...(game.platforms.length?{operatingSystem:game.platforms}:{}),
       ...(game.projectUrl?{sameAs:[game.projectUrl]}:{}),subjectOf:game.posts.map(post=>({'@type':'SocialMediaPosting',url:post.url,headline:post.title,datePublished:post.createdAt,author:{'@type':'Person',name:`u/${game.author.name}`,url:game.author.url}}))},

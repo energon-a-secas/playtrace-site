@@ -5,6 +5,8 @@
 - [Browse Playtrace](https://playtrace.neorgon.com/browse/): Search games by genre, stage, maker, and recent activity.
 - [About the index](https://playtrace.neorgon.com/about/): Collection history, source limits, feedback, and corrections.
 - [Game directory](https://playtrace.neorgon.com/games/): Every listed game, with links to its page.
+- [Browser games](https://playtrace.neorgon.com/games/browser/): Playable in a web browser. Genre pages follow the same pattern, such as [horror](https://playtrace.neorgon.com/games/horror/) and [RPGs](https://playtrace.neorgon.com/games/rpg/).
+- [New games feed](https://playtrace.neorgon.com/feed.xml): Atom feed of the latest projects and updates.
 - [Community insights](https://playtrace.neorgon.com/insights/): Genres, platforms, tools and release dates across the collection.
 - [Current catalogue](https://playtrace-api.neorgon.workers.dev/api/v1/catalog): Paginated public JSON with source-linked timelines, collection dates, and available Steam metadata. Follow pagination.nextCursor until null.
 - [Service status](https://playtrace-api.neorgon.workers.dev/api/v1/status): Available features and the latest archive collection state.

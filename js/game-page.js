@@ -1,7 +1,7 @@
 import { request } from './api.js';
 import { state } from './state.js';
 import { validateCatalog } from './collection.js';
-import { gamePageContent } from './game-page-view.js';
+import { gamePageContent, gamePageTitle } from './game-page-view.js';
 import { projectPath } from './project-url.js';
 import { $, copyText } from './utils.js';
 import { NeoAuth } from './neorgon-auth.js';
@@ -67,7 +67,7 @@ async function boot(){
     if(error.status===404){$('gameContent').innerHTML='<section class="game-page-unavailable"><h1>This entry is no longer available.</h1><p>It may have been withdrawn or combined with another project.</p><a class="btn btn--primary" href="/browse/">Browse games</a></section>';$('gameFeedback').hidden=true;document.querySelector('meta[name=robots]')?.setAttribute('content','noindex');return;}
     $('gameFreshness').textContent=`Saved listing from ${new Date(initial.snapshotAt||initial.generatedAt).toLocaleDateString()}. Live details are temporarily unavailable.`;
   }
-  $('gameContent').innerHTML=gamePageContent(game,catalog);document.title=`${game.title} | Playtrace`;
+  $('gameContent').innerHTML=gamePageContent(game,catalog);document.title=gamePageTitle(game,catalog);
   state.catalog=catalog;state.games=[game];state.detail=game;
   favorites.setAliases(catalog.games);
   $('projectResearch').href=`/feedback/?game=${game.id}`;

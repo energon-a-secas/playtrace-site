@@ -49,3 +49,14 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      # Tells Bing and the other IndexNow engines about pages that are new since
+      # the last publish. The key is public by design. Never fails a deploy.
+      - name: Announce new pages to search engines
+        continue-on-error: true
+        run: |
+          curl -fsS --retry 3 "https://playtrace.neorgon.com/data/search-updates.json?run=$GITHUB_RUN_ID" -o updates.json
+          count=$(jq '.urlList | length' updates.json)
+          echo "$count new pages"
+          if [ "$count" -gt 0 ]; then
+            curl -fsS --max-time 30 -H 'Content-Type: application/json; charset=utf-8' --data @updates.json https://api.indexnow.org/indexnow
+          fi

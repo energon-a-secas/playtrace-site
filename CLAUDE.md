@@ -44,7 +44,7 @@ Then open http://localhost:8900. It must be served over HTTP: the app is ES modu
 | `js/admin-highlights.js` | 64 | `resetHighlights`, `loadHighlightsAdmin`, `initHighlights` |
 | `js/insight-evidence.js` | 61 | `artRules`, `extractMentions`, `modelReleases` |
 | `js/research-schema.js` | 59 | `researchCategories`, `defaultQuestions`, `builtInQuestionnaires`, `validQuestions`, `validAnswers` |
-| `js/game-page-view.js` | 58 | `previewUrl`, `gameDescription`, `gameStructuredData`, `gamePageContent` |
+| `js/game-page-view.js` | 65 | `previewUrl`, `gamePageTitle`, `gameDescription`, `gameStructuredData`, `gamePageContent` |
 | `js/expectation-followup.js` | 57 | `clearExpectations`, `loadExpectations`, `bindExpectations` |
 | `js/quiz-images.js` | 56 | `createQuizImages` |
 | `js/hosting-charts.js` | 51 | `deviceGroups`, `hostingSlices`, `hostingSliceGames`, `hostingCharts` |
@@ -120,6 +120,8 @@ Vendored from `packages/neorgon-ui/`, never edit in place; run the sync script i
 - The worker answers HTTP 503 for any uncaught D1 error, including the free plan's daily rows-read quota (5,000,000, reset 00:00 UTC). The Pages build reads the whole catalogue and insights from the API, so it used to fail every run after the quota ran out. `scripts/publish-sources.mjs` now retries, then a scheduled run skips with a notice and a push rebuilds from the data already deployed (`PLAYTRACE_API_OUTAGE` in `.github/workflows/pages.yml`).
 
 - Browse and Feedback load `/data/browse-catalog.json`, not the full export: those records have `partial: true`, empty post excerpts no media and shortened descriptions until `completeProject` fills them from `/data/games/<id>.json` (`js/search-text.js` loads the full descriptions when a search starts). A field that cards, search or sorting need must not be dropped in `js/catalog-compact.js`. `public-catalog.json` still has to be published, because the outage rebuild reads it.
+
+- `scripts/landing-pages.mjs` writes the genre and platform pages (`/games/horror/`, `/games/browser/`) and `feed.xml`; a page appears once it has five games. The deploy job sends addresses that are new since the last publish to IndexNow (`scripts/search-updates.mjs`); the key in the repository is public by design.
 
 TODO: other non-obvious failures. What broke here before, what looks wrong but is deliberate, what a reasonable change would break.
 
