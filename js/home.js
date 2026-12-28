@@ -3,12 +3,15 @@ import { NeoAuth } from './neorgon-auth.js';
 import { updateHighlightPanels } from './highlight-view.js';
 import { dateLabel } from './collection.js';
 import { bindShowcase } from './showcase-motion.js';
+import { bindRail, bindCardArt } from './home-rail.js';
 
 const current = new URL(location.href);
 if (['game','q','cat','platform','stage','maker','author','following','view','sort'].some(key => current.searchParams.has(key)) || current.hash === '#discover') {
   current.pathname = '/browse/'; location.replace(current.href);
 } else {
   const refreshShowcase = bindShowcase(document.getElementById('weeklyHighlights'));
+  bindCardArt(document.getElementById('main'));
+  bindRail(document.querySelector('.home-rail'));
   NeoAuth.onChange(async auth => {
     const user = auth.userId;
     document.getElementById('editHighlights').hidden = true;

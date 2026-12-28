@@ -633,5 +633,3 @@ dialog.dialog { background: var(--pt-paper); color: var(--pt-text); border: 1px 
 .landing-nav ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
 .landing-nav a { display: inline-block; padding: 8px 12px; border: 1px solid var(--pt-line); border-radius: 5px; color: var(--pt-ink); font-size: 14px; text-decoration: none; }
 .landing-nav a:hover, .landing-nav [aria-current] { background: var(--pt-soft); }
-.home-stage .landing-nav { padding: 0 24px 32px; }
-.home-stage .landing-nav ul { justify-content: center; }

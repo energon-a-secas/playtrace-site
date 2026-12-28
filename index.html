@@ -137,14 +137,31 @@
 
   <main id="main" tabindex="-1" class="home-stage">
     <section class="home-showcase" aria-labelledby="highlightsTitle">
-      <div class="showcase-heading"><div><h2 id="highlightsTitle">This week’s picks</h2><span id="highlightWeek">Community highlights</span></div><a id="editHighlights" class="btn btn--secondary btn--sm" href="/admin/#highlights" hidden>Edit picks</a></div>
+      <div class="showcase-heading"><div><h2 id="highlightsTitle">This week’s picks</h2><span id="highlightWeek">Community highlights</span></div><a id="editHighlights" class="btn btn--ink btn--sm" href="/admin/#highlights" hidden>Edit picks</a></div>
       <ol id="weeklyHighlights" class="showcase-panels" aria-busy="true"><li class="highlights-empty">Loading this week’s picks…</li></ol>
     </section>
-    <section class="home-invitation" aria-label="Explore the community">
-      <a class="home-community-link" href="https://www.reddit.com/r/aigamedev/" target="_blank" rel="noopener noreferrer">From the <strong>r/aigamedev</strong> community <span aria-hidden="true">↗</span></a>
-      <div class="home-invitation-action"><a href="/browse/" class="btn btn--primary">Browse the collection</a><a href="/submit/" class="btn btn--secondary">Add your game</a><a href="/insights/" class="btn btn--secondary">Insights</a></div>
+    <section class="home-intro" aria-labelledby="homeStatement">
+      <div class="home-intro__inner">
+        <div class="home-intro__copy">
+          <h2 id="homeStatement">Games made with AI, traced from first post to latest update.</h2>
+          <a class="home-community-link" href="https://www.reddit.com/r/aigamedev/" target="_blank" rel="noopener noreferrer">From the <strong>r/aigamedev</strong> community <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="home-intro__actions">
+          <a href="/browse/" class="btn btn--ink home-intro__lead">Browse the collection</a>
+          <a href="/shuffle/" class="btn"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3l9 10h6M3 17h3l3-3.3M21 7h-6l-2.2 2.4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Shuffle games</a>
+          <a href="/submit/" class="btn">Add your game</a>
+          <a href="/insights/" class="home-intro__quiet">Insights</a>
+        </div>
+      </div>
     </section>
-    <!-- landing-nav -->
+    <!-- home-sections -->
+    <section class="masthead home-makers" data-tone="rose" aria-labelledby="makersTitle">
+      <div class="masthead__inner">
+        <h2 id="makersTitle">Made a game with AI?</h2>
+        <p>Send it to Playtrace. No account or Reddit post needed; every game is reviewed before it is listed.</p>
+        <a class="btn btn--ink" href="/submit/">Add your game</a>
+      </div>
+    </section>
   </main>
 
   <!-- Neorgon Footer Kit contract. data-footer-mode: minimal (default) | content | app.
