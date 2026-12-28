@@ -2,10 +2,11 @@ import { escHtml as e } from './utils.js';
 
 const day = 86400000;
 // Draws a project's source posts along time: each post steps the line up, the
-// way the site's stripes climb. Null for a single post, which has no history.
-export function traceLine(game, { width = 240, height = 22 } = {}) {
+// way the site's stripes climb. Empty for a single post, which has no history,
+// and for a history shorter than minDays, too short to read at a small size.
+export function traceLine(game, { width = 240, height = 22, minDays = 0 } = {}) {
   const times = game.posts.map(post => Date.parse(post.createdAt)).filter(Number.isFinite).sort((a, b) => a - b);
-  if (times.length < 2) return '';
+  if (times.length < 2 || times.at(-1) - times[0] < minDays * day) return '';
   const inset = 5, first = times[0], span = Math.max(times.at(-1) - first, day);
   const rise = (height - inset * 2) / (times.length - 1);
   // Posts from one day would stack into a blob, so neighbours keep a small gap.

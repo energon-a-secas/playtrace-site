@@ -5,8 +5,8 @@
 .home-stage :is(.home-showcase, .home-traces, .rail-more) :focus-visible { outline-color: var(--pt-amber); }
 
 /* ── The wall: five weekly highlights and the editor's pick ──
-   It stops short of the fold so the statement below shows the page goes on. */
-.home-showcase { position: relative; overflow: clip; height: clamp(490px, calc(100svh - var(--header-h) - 116px), 1000px); background: var(--pt-night); }
+   It stops short of the fold so the whole statement below is in the first view. */
+.home-showcase { position: relative; overflow: clip; height: clamp(490px, calc(100svh - var(--header-h) - 206px), 1000px); background: var(--pt-night); }
 .showcase-heading { position: absolute; inset: 0 auto auto 0; max-width: calc(100% - 18px); z-index: 3; display: flex; align-items: flex-start; gap: 44px; pointer-events: none; }
 .showcase-heading > div { position: relative; isolation: isolate; min-width: 0; padding: 18px 34px 16px var(--pt-gutter); color: var(--band-ink); animation: showcase-label-enter 700ms var(--pt-ease) both; }
 /* The slab leans with the panels and trails the stripe bundle. */

@@ -2,7 +2,7 @@
 
 Arcade cabinet side art: flat fields of colour, wide lettering and a bundle of bent stripes. The stripe is the product's idea made visible. It climbs from left to right the way a project climbs from its first post to its latest update, and the same shape draws each project's real history (`js/trace-line.js`).
 
-Real game art leads. Playtrace's own graphics frame it and never imitate it: a project without a preview gets a title card, its name on its genre's colour (`js/title-card.js`), never invented artwork.
+Real game art leads. Playtrace's own graphics frame it and never imitate it: a project without a preview gets a title card, its name on its genre's colour (`js/title-card.js`), never invented artwork. The name is lettered once: when the art is the title card, a card does not repeat it as a visible heading.
 
 ## Where styles live
 

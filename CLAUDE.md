@@ -44,7 +44,7 @@ Then open http://localhost:8900. It must be served over HTTP: the app is ES modu
 | `js/project-extras.js` | 72 | `loadExtras`, `closeExtras`, `openQuickImage`, `bindExtras` |
 | `js/highlight-view.js` | 67 | `highlightImageHints`, `highlightPanels`, `updateHighlightPanels` |
 | `js/showcase-motion.js` | 67 | `bindShowcase` |
-| `js/submit.js` | 65 | none |
+| `js/submit.js` | 66 | none |
 | `js/admin-highlights.js` | 64 | `resetHighlights`, `loadHighlightsAdmin`, `initHighlights` |
 | `js/insight-evidence.js` | 60 | `artRules`, `extractMentions`, `modelReleases` |
 | `js/admin-submissions.js` | 59 | `resetSubmissions`, `loadSubmissions`, `initSubmissions` |
@@ -79,12 +79,12 @@ Then open http://localhost:8900. It must be served over HTTP: the app is ES modu
 | `js/question-flow.js` | 32 | `questionFlow` |
 | `js/api.js` | 29 | `apiConfigured`, `request` |
 | `js/dialogs.js` | 29 | `openDialog`, `setOpener`, `bindDialog` |
-| `js/weekly-brief-view.js` | 28 | `weeklyBriefView` |
+| `js/weekly-brief-view.js` | 30 | `weeklyBriefView` |
 | `js/usage.js` | 27 | `measurementEnabled`, `measure` |
 | `js/reddit-score.js` | 26 | `redditScoreBadge`, `bindRedditScoreTooltips` |
 | `js/community-insights.js` | 25 | none |
 | `js/project-detail.js` | 25 | `completeProject` |
-| `js/trace-line.js` | 25 | `traceLine` |
+| `js/trace-line.js` | 26 | `traceLine` |
 | `js/technique-evidence.js` | 23 | `techniqueRules`, `resourceRules` |
 | `js/insight-navigation.js` | 22 | `initInsightNavigation` |
 | `js/feedback-review.js` | 21 | `revealReviewSource`, `reviewMarkup` |
@@ -97,12 +97,13 @@ Then open http://localhost:8900. It must be served over HTTP: the app is ES modu
 | `js/search-text.js` | 16 | `loadSearchText` |
 | `js/maker-submissions.js` | 15 | `directPost`, `directGame`, `MAKER_SUBMISSION`, `MAKER_NAME`, `submissionPlatforms` |
 | `js/app.js` | 14 | none |
+| `js/art-fallback.js` | 14 | none |
 | `js/link-check-view.js` | 14 | `linkCheckMarkup` |
 | `js/neorgon-auth-sites.js` | 14 | none |
 | `js/site-footer.js` | 14 | none |
 | `js/steam-demo.js` | 14 | `verifiedSteamDemo`, `demoPlayUrl` |
 | `js/freshness.js` | 10 | `STALLED_AFTER_MS`, `stalledNotice` |
-| `js/title-card.js` | 10 | `titleCard` |
+| `js/title-card.js` | 16 | `titleCard` |
 | `js/config.js` | 9 | `CONFIG` |
 | `js/alias-redirect.js` | 8 | none |
 | `js/page-redirect.js` | 8 | none |

@@ -34,12 +34,13 @@
 .index-stripes path:nth-child(3) { stroke: var(--s3); }
 .index-stripes path:nth-child(4) { stroke: var(--s4); }
 /* .game-page narrows every heading it holds; the masthead keeps its wide lettering. */
-.masthead.index-masthead h1 { color: var(--tone-ink); font-stretch: 125%; font-weight: 900; letter-spacing: -.035em; font-size: clamp(34px, 5.2vw, 72px); max-width: 17ch; overflow-wrap: anywhere; }
+.masthead.index-masthead h1 { color: var(--tone-ink); font-stretch: 125%; font-weight: 900; letter-spacing: -.035em; font-size: clamp(34px, 4.6vw, 64px); max-width: 17ch; overflow-wrap: anywhere; }
+.index-masthead .masthead__inner { min-height: 0; padding-block: clamp(26px, 3vw, 40px) clamp(84px, 7vw, 100px); }
 .index-crumb { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-height: 44px; margin: -12px 0 6px; font-size: 14px; font-weight: 600; }
 .index-crumb a { display: inline-flex; align-items: center; min-height: 44px; }
 .index-counts { display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 0; margin: 22px 0 0; list-style: none; font-size: 15px; font-weight: 600; }
 .index-counts strong { font: 900 clamp(26px, 3vw, 40px)/1 var(--pt-display); font-stretch: 125%; letter-spacing: -.03em; margin-right: 4px; font-variant-numeric: tabular-nums; }
-.index-masthead .landing-intro { margin-top: 10px; }
+.index-masthead .landing-intro { margin-top: 10px; max-width: 72ch; }
 .index-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .masthead .index-actions { margin-top: 24px; max-width: none; }
 .index-actions .btn { text-decoration: none; }
@@ -74,6 +75,10 @@
 .landing-card__trace .trace { width: 96px; flex: none; }
 .landing-card .play-link { z-index: 1; margin-top: 4px; max-width: 100%; min-height: 44px; border-radius: 9px; background: var(--pt-paper); }
 
+/* Without art the name is lettered once: in the art on a small card, in the heading on a large one. */
+.landing-card--lead .title-card__name { display: none; }
+@media (min-width: 701px) { .landing-card:not(.landing-card--lead):has(.title-card) h2 { font-size: 0; line-height: 0; margin-bottom: -6px; } }
+
 /* The first playable games stand on their genre's colour, two columns wide. */
 .landing-card--lead { grid-column: span 2; grid-row: span 2; background: var(--genre); color: var(--genre-ink); border-radius: 14px; overflow: clip; }
 .landing-card--lead ~ .landing-card--lead { grid-column: 3 / span 2; }
@@ -107,7 +112,9 @@
 @media (max-width: 360px) { .landing-card:not(.landing-card--lead) .play-link .brand-icon, .landing-card:not(.landing-card--lead) .play-link .ui-icon { display: none; } }
 
 /* ── Doors: every genre and platform in its own colour ─────── */
-.landing-doors ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; padding: 0 0 5px; margin: 0; list-style: none; }
+.landing-doors ul { display: flex; flex-wrap: wrap; gap: 14px; padding: 0 0 5px; margin: 0; list-style: none; }
+/* The last row stretches, so the colours end on a full edge. */
+.landing-doors li { flex: 1 1 190px; }
 .landing-doors a {
   --edge: color-mix(in oklch, var(--genre) 62%, black);
   position: relative; overflow: clip; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 100%; min-height: 104px; padding: 14px 16px;
@@ -124,7 +131,8 @@
 .landing-doors a:hover::before { transform: scaleY(-1) translate(-10px, -10px); }
 .landing-doors a:active { transform: translateY(5px); box-shadow: 0 0 0 var(--edge); }
 @media (max-width: 480px) {
-  .landing-doors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  .landing-doors ul { gap: 12px 10px; }
+  .landing-doors li { flex-basis: 40%; }
   .landing-doors a { min-height: 88px; padding: 12px; }
   .landing-doors strong { font-size: 16px; }
 }

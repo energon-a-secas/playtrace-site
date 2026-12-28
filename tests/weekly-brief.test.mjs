@@ -76,3 +76,10 @@ test('brief renderer escapes labels and comparisons always expose their denomina
   assert.ok(!html.includes('<img')); assert.ok(html.includes('&lt;img'));
   assert.match(html, /1 \/ 1/); assert.match(html, /previous: 0 \/ 0/);
 });
+test('a week with nothing collected says so instead of showing zeros as results', () => {
+  const { brief } = buildWeeklyBrief(snapshot([game('old', '2026-08-04T00:00:00.000Z')]));
+  const empty = weeklyBriefView({ ...brief, coverageThrough: '2026-09-20T00:00:00.000Z' });
+  assert.match(empty, /Nothing was collected for this week/); assert.doesNotMatch(empty, /weekly-brief-figures/); assert.match(empty, /comparison table/);
+  // Without a known gap, zero is a real observation and stays visible.
+  assert.match(weeklyBriefView({ ...brief, coverageThrough: null }), /weekly-brief-figures/);
+});
