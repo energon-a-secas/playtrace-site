@@ -99,6 +99,8 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   await writeFile(path.join(out,'data/public-catalog.json'),JSON.stringify({...checked,snapshotAt}));
   await writeFile(path.join(out,'data/browse-catalog.json'),JSON.stringify(compactCatalog({...checked,snapshotAt})));
   await writeFile(path.join(out,'data/search-text.json'),JSON.stringify(searchText(checked)));
+  // Insights thumbnails: art by project ID. Uploads stay out, so a chart never adds API reads.
+  await writeFile(path.join(out,'data/insight-art.json'),JSON.stringify(Object.fromEntries(checked.games.map(game=>[game.id,previewUrl(game)]).filter(([,url])=>url&&!url.includes('playtrace-api')))));
   await mkdir(path.join(out,'data/games'),{recursive:true});
   for(const game of checked.games)await writeFile(path.join(out,'data/games',`${game.id}.json`),JSON.stringify(game));
   if(insights)await writeFile(path.join(out,'data/community-insights.json'),JSON.stringify(insights));

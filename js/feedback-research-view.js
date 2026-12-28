@@ -22,7 +22,7 @@ export function researchLeadsMarkup(report,{gameId=''}={}) {
 export function topicEvidenceMarkup(report,{topic='',tone='',limit=12}={}) {
   if(!topic)return '';
   const rows=feedbackEvidence(report,{topic,tone}),shown=rows.slice(0,limit),projects=new Set(rows.map(row=>row.game.id)).size;
-  return `<div class="feedback-evidence-heading"><div><p class="eyebrow">REVIEWED SOURCES</p><h4 id="feedbackEvidenceTitle" tabindex="-1">${e(feedbackTopics[topic]||'Without a reviewed topic')}</h4></div>
+  return `<div class="feedback-evidence-heading"><div><h4 id="feedbackEvidenceTitle" tabindex="-1">${e(feedbackTopics[topic]||'Without a reviewed topic')}</h4></div>
     <button type="button" class="text-button" data-feedback-close>Close topic</button></div>
     <div class="feedback-evidence-tools"><div class="field"><label for="feedbackResponse">Response</label><select id="feedbackResponse" class="select">
       ${[['','All responses'],['actionable','Concerns & suggestions'],...Object.entries(responseLabels)].map(([id,label])=>`<option value="${id}"${tone===id?' selected':''}>${e(label)}</option>`).join('')}</select></div>

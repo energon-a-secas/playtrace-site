@@ -4,6 +4,7 @@ import { projectPath } from './project-url.js';
 import { feedbackReport } from './feedback-patterns.js';
 import { expectationReport } from './expectation-report.js';
 import { feedbackEvidence, feedbackEvidenceCsv, experienceLabels } from './feedback-research.js';
+import { rankedBars } from './insight-bars.js';
 import { researchLeadsMarkup, topicEvidenceMarkup } from './feedback-research-view.js';
 
 const runs=new WeakMap(), n=value=>Number(value).toLocaleString();
@@ -11,7 +12,7 @@ const options=(items)=>items.map(([id,label])=>`<option value="${e(id)}">${e(lab
 export async function loadFeedbackPatterns(root,api,projects,categories=[]) {
   if(!root)return;
   const run=(runs.get(root)||0)+1;runs.set(root,run);
-  root.innerHTML='<section class="insight-section" aria-labelledby="feedbackPatternTitle"><h3 id="feedbackPatternTitle">First impressions &amp; play experiences</h3><p role="status">Loading public feedback…</p></section>';
+  root.innerHTML='<section class="insight-section" aria-labelledby="feedbackPatternTitle"><h3 id="feedbackPatternTitle">First impressions &amp; play experiences</h3><p role="status">Loading public feedback…</p><div class="insight-skeleton" aria-hidden="true"><div class="sk-tiles"><span></span><span></span><span></span><span></span></div><div class="sk-bars"><span></span><span></span><span></span><span></span></div></div></section>';
   try{
     const records=[],seen=new Set();let cursor='',head;
     do{
@@ -57,7 +58,7 @@ export async function loadFeedbackPatterns(root,api,projects,categories=[]) {
         ${c.unclassified?`<button type="button" class="text-button" data-feedback-topic="unclassified" aria-controls="feedbackTopicEvidence">Inspect ${c.unclassified} ${c.unclassified===1?'comment':'comments'} without reviewed topics</button>`:''}
         <section id="feedbackTopicEvidence" class="feedback-topic-evidence" aria-labelledby="feedbackEvidenceTitle" hidden></section>
         ${filters.source!=='reddit'?expectationReport(report.expectations)+(filters.experience?'<p class="field__hint">Paired comparisons above use the selected project, genre and platform. They are separate from comments, so the reported-experience filter does not apply.</p>':''):''}
-        ${report.choices.length?`<details open><summary>Public quick answers</summary><p class="field__hint">${n(c.siteContributions)} contributions in this selection. Each can choose several answers or skip a question.</p><ul class="insight-distribution feedback-choice-report">${report.choices.map(choice=>`<li><span>${e(choice.label)}</span><strong>${choice.count}</strong><meter value="${choice.count}" min="0" max="${Math.max(1,c.siteContributions)}" aria-label="${e(choice.label)}: ${choice.count} of ${c.siteContributions} contributions"></meter></li>`).join('')}</ul></details>`:''}
+        ${report.choices.length?`<details open><summary>Public quick answers</summary><p class="field__hint">${n(c.siteContributions)} contributions in this selection. Each can choose several answers or skip a question.</p><div class="feedback-choice-report">${rankedBars(report.choices,c.siteContributions)}</div></details>`:''}
         ${report.projects.some(item=>item.cited.length)?`<details><summary>Read the project summaries and sources</summary><ul class="insight-evidence">${report.projects.filter(item=>item.cited.length).map(item=>`<li><h4><a href="${projectPath(item.id)}#pageReview">${e(item.game.title)}</a></h4><p>${e(item.review.summary)}</p><p class="field__hint">${item.cited.length} citations match these filters. The summary covers its full published window, ${e(dateLabel(item.review.windowStart))}–${e(dateLabel(item.review.windowEnd))}.</p><p>${item.cited.map(citation=>`<a href="${projectPath(item.id)}#review-source-${citation.number}">[${citation.number}] ${citation.source==='reddit'?'Reddit':'Playtrace'}</a>`).join(' · ')}</p></li>`).join('')}</ul></details>`:''}`;
       paintEvidence();
     }
@@ -84,5 +85,5 @@ export async function loadFeedbackPatterns(root,api,projects,categories=[]) {
     out.addEventListener('change',event=>{if(event.target.id==='feedbackResponse'){tone=event.target.value;limit=12;paintEvidence();field('feedbackResponse').focus();}});
     paint();
     if(location.hash==='#feedbackPatternTitle')field('feedbackPatternTitle').scrollIntoView({block:'start'});
-  }catch(error){if(runs.get(root)===run){const status=root.querySelector('[role="status"]');if(status)status.textContent=`Feedback patterns are unavailable: ${error.message} Use Refresh charts to retry.`;}}
+  }catch(error){if(runs.get(root)===run){const status=root.querySelector('[role="status"]');if(status)status.textContent=`Feedback patterns are unavailable: ${error.message} Use Refresh charts to retry.`;root.querySelector('.insight-skeleton')?.remove();}}
 }
