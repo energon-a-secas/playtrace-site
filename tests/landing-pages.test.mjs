@@ -21,7 +21,13 @@ test('genre and platform pages list their games, reach the sitemap and are linke
     await buildSite({catalog:fixtureCatalog(list),submitted:['https://playtrace.neorgon.com/'],out});
     const read=file=>readFile(path.join(out,file),'utf8');
     const page=await read('games/puzzle/index.html'),sitemap=await read('sitemap.xml');
-    assert.match(page,/<h1>Puzzle games made with AI<\/h1>/);assert.match(page,/6 projects\. Shared/);
+    assert.match(page,/<h1>Puzzle games made with AI<\/h1>/);assert.match(page,/<strong>6<\/strong> projects/);assert.equal((page.match(/<h1\b/g)||[]).length,1);
+    assert.match(page,/<header class="masthead index-masthead" data-genre="puzzle">/);assert.match(page,/href="\/css\/directory\.css\?v=/);
+    assert.equal((page.match(/class="landing-card landing-card--lead"/g)||[]).length,1);assert.match(page,/href="\/shuffle\/"/);assert.match(page,/href="\/browse\/\?cat=puzzle"/);
+    assert.match(page,/class="landing-doors"[\s\S]*href="\/games\/browser\/" data-field="teal"/);assert.doesNotMatch(page.slice(page.indexOf('class="landing-doors"')),/href="\/games\/puzzle\/"/);
+    const directory=await read('games/index.html');
+    assert.equal((directory.match(/<h1\b/g)||[]).length,1);assert.match(directory,/<h1>Community game directory<\/h1>/);assert.match(directory,/class="landing-doors"[\s\S]*href="\/games\/puzzle\/" data-genre="puzzle"/);
+    assert.equal((directory.match(/<li data-genre="puzzle"><span class="directory-thumb">/g)||[]).length,6);assert.match(directory,/Page 1 of 1/);assert.match(directory,/rel="canonical" href="https:\/\/playtrace.neorgon.com\/games\/"/);
     assert.match(page,/A &lt;b&gt;bold&lt;\/b&gt; puzzle/);assert.equal((page.match(/href="\/games\/g_abc1\d\/"/g)||[]).length,6);
     assert.match(page,/rel="canonical" href="https:\/\/playtrace.neorgon.com\/games\/puzzle\/"/);assert.match(page,/"@type":"CollectionPage"/);
     assert.match(sitemap,/games\/puzzle\//);assert.match(sitemap,/games\/browser\//);

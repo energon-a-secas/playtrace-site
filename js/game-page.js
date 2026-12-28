@@ -67,7 +67,11 @@ async function boot(){
     if(error.status===404){$('gameContent').innerHTML='<section class="game-page-unavailable"><h1>This entry is no longer available.</h1><p>It may have been withdrawn or combined with another project.</p><a class="btn btn--primary" href="/browse/">Browse games</a></section>';$('gameFeedback').hidden=true;document.querySelector('meta[name=robots]')?.setAttribute('content','noindex');return;}
     $('gameFreshness').textContent=`Saved listing from ${new Date(initial.snapshotAt||initial.generatedAt).toLocaleDateString()}. Live details are temporarily unavailable.`;
   }
+  const art=document.querySelector('.game-page-art'),shown=art?.querySelector('img').getAttribute('src');
   $('gameContent').innerHTML=gamePageContent(game,catalog);document.title=gamePageTitle(game,catalog);
+  const fresh=document.querySelector('.game-page-art img');
+  if(art?.dataset.fit&&fresh?.getAttribute('src')===shown)fresh.parentElement.dataset.fit=art.dataset.fit;else fitArt(fresh);
+  const heroPlay=document.querySelector('.game-hero__play');if(heroPlay)playWatch?.observe(heroPlay);
   state.catalog=catalog;state.games=[game];state.detail=game;
   favorites.setAliases(catalog.games);
   $('projectResearch').href=`/feedback/?game=${game.id}`;
@@ -90,4 +94,29 @@ async function boot(){
   document.dispatchEvent(new CustomEvent('game-viewed',{detail:{gameId:game.id}}));
 }
 document.addEventListener('error',event=>{if(event.target.tagName==='IMG'){event.target.hidden=true;event.target.closest('.game-page-art')?.classList.add('game-image--missing');}},true);
+// Previews have no recorded size. Art near 16:9 fills its frame; a portrait or
+// tiny upload stays whole on the genre's colour instead of being stretched.
+function fitArt(image){
+  if(!image?.naturalWidth||!image.matches('.game-page-art img'))return;
+  const ratio=image.naturalWidth/image.naturalHeight;
+  image.parentElement.dataset.fit=image.naturalWidth<360&&image.naturalHeight<360?'small':ratio>1.45&&ratio<2.2?'cover':'contain';
+}
+document.addEventListener('load',event=>fitArt(event.target),true);
+function showShot(step){
+  const viewer=$('shotViewer'),links=[...document.querySelectorAll('[data-shot]')];if(!viewer||!links.length)return;
+  const index=(Number(viewer.dataset.index||0)+step+links.length)%links.length,link=links[index];
+  viewer.dataset.index=index;$('shotImage').src=link.href;$('shotImage').alt=link.querySelector('img').alt;
+  $('shotCount').textContent=`${index+1} of ${links.length}`;$('shotSource').href=link.dataset.source;$('shotSource').textContent=`${link.dataset.label} ↗`;
+  $('shotPrev').hidden=$('shotNext').hidden=links.length<2;
+}
+document.addEventListener('click',event=>{
+  const link=event.target.closest?.('[data-shot]'),viewer=$('shotViewer');
+  if(link&&viewer?.showModal&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){event.preventDefault();viewer.dataset.index=[...document.querySelectorAll('[data-shot]')].indexOf(link);showShot(0);viewer.showModal();}
+  else if(event.target===viewer)viewer.close();
+  else if(event.target.closest?.('#shotPrev'))showShot(-1);
+  else if(event.target.closest?.('#shotNext'))showShot(1);
+});
+document.addEventListener('keydown',event=>{if($('shotViewer')?.open&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();showShot(event.key==='ArrowLeft'?-1:1);}});
+// On phones the play action follows the reader once the hero's own has left the screen.
+const playWatch=globalThis.IntersectionObserver&&new IntersectionObserver(([entry])=>entry.target.closest('.game-page-record').toggleAttribute('data-play-away',!entry.isIntersecting));
 await boot();

@@ -1,28 +1,39 @@
 # Playtrace interface
 
-Use the product register in PRODUCT.md: a calm place to compare real, source-linked games and contribute useful feedback. Site-owned styling lives in css/report.css and css/campaign.css. Preserve the vendored Neorgon header, footer, auth and navigation contracts.
+Arcade cabinet side art: flat fields of colour, wide lettering and a bundle of bent stripes. The stripe is the product's idea made visible. It climbs from left to right the way a project climbs from its first post to its latest update, and the same shape draws each project's real history (`js/trace-line.js`).
 
-- Palette: pale slate canvas, nearly white surfaces, navy text and amber primary actions. Follow the system dark preference. Use the existing `--pt-*` OKLCH tokens; platform actions inherit their brand accents.
-- Typography: Archivo headings, Source Sans 3 body and restrained monospace source/date labels. Game titles lead; Reddit post titles are secondary. Keep full titles available in project notes and accessible button labels.
-- Home: six tall, adjoining artwork panels spanning the viewport, with diagonal cuts on desktop. Five weekly highlights plus a labeled editor’s pick. Start with the artwork and a small overlaid weekly label. Always show titles, maker credits and project links. Artwork brightens and its mask expands on hover/focus, with no animated layout properties or carousel. Stack into wide image strips on mobile; respect reduced motion. Place the community link beneath the panels and center Browse the collection and Insights together, without a marketing tagline, and provenance in the single footer. Date the weekly selection and identify a saved fallback.
-- Browse: labeled filters, a searchable maker selector, stage controls, grid/list selection and consistent project cards. Limit title and headline lines for steady rows. Give each game one obvious play/store action and one Reddit shortcut; favorite and admin edit controls remain independent of the whole-card action.
-- Project notes: a wide banner with overlaid close controls, compact metadata, primary game link, project history and public feedback. Admins edit details or upload an image within the existing dialog. Show conflicts instead of overwriting another editor's work.
-- Submit feedback: one searchable combobox chooses a game, with a primary Leave a public note link and a secondary Answer questions action. Explain that notes are public and questionnaire answers are private. Optional questions appear one at a time. Optional study selection is secondary. Loading controls are disabled; an unavailable service shows retry and Browse actions, never an active empty form.
-- Home details: the weekly label attaches to the left edge, with a slanted right side and a soft white outline. It slides in from offscreen with a brief ease-out entrance. Check Project and Play are bold, borderless text actions near the bottom of the artwork, with subtle shadow for contrast. Keep a visible keyboard focus ring. The artwork and community invitation fill the first desktop viewport; the footer follows below the fold. Reduced motion disables the entrance.
-- Footer: one footer for provenance, source/privacy controls and the Neorgon attribution, with Balise aligned beside the text on the left. Avoid a separate policy strip and repeated closing copy.
-- Controls: consistent 44px primary form controls, clear default/hover/focus/disabled states, visible keyboard focus, accessible labels for icons and reduced-motion support. Keep mobile headers usable at 320px and avoid horizontal page overflow.
+Real game art leads. Playtrace's own graphics frame it and never imitate it: a project without a preview gets a title card, its name on its genre's colour (`js/title-card.js`), never invented artwork.
 
-- Favorites: a star filter within Browse, with a pressed state and count. Keep anonymous saves durable and account sync optional. Remove separate Favorites and quiz navigation links.
-- Dedicated project pages: stable ID URLs, a full-width banner, compact icon actions, primary play/store link and unobtrusive rating stars. History precedes feedback. Prerender all reading content and metadata.
-- Admin Insights: restrained amber charts, complete tables, visible denominators and unknowns. Scope filters sit above charts; source records expand below them. Keep scrollable figures and tables keyboard accessible. Model announcements link to primary sources; comparisons never imply causality.
+## Where styles live
 
-- Link checks: a compact disclosure below project facts, with a visible status and dated observations. Group hosting/checks in Insights with labelled selects, a scrollable accessible table and an expandable follow-up list. Keep uncertainty explicit.
-- Paired expectations: an optional disclosure beside the feedback form; native radio cards, one interest question before playing and a later expectations question. Keep submitted answers editable without an account, restore keyboard focus after saving, and preserve selections on network failure. Empty reports invite a first contribution without invented results.
-- Feedback Insights: use divided research rows with coverage beside a concrete follow-up question. Topic buttons open an inline source list with response filtering and CSV export. Keep the source link and project context together, restore focus when closing or expanding, and use a brief live count instead of announcing the entire report. Experience and source filters retain unknowns and distinct denominators.
+- `css/cabinet.css`: tokens, fonts, header skin, buttons, masthead, genre colours, title cards, traces. Change shared looks here only.
+- Page layout: `css/home.css`, `css/collection.css` + `css/report.css` + `css/campaign.css` (browse, project dialog, feedback, forms), `css/game-page.css`, `css/insights.css`, `css/quiz.css`, `css/shuffle.css`, `css/directory.css` (directory, genre and platform pages), `css/forms.css` (submit and feedback), `css/about.css` (about and 404).
+- The Neorgon header, footer, auth and navigation kits are vendored. Skin them through their documented variables.
 
-- Header: Browse, Insights and About, with account controls. Feedback stays on project pages and its dedicated route.
-- Hosting: desktop and mobile destination pies with visible count/percentage legends, consistent distinct colors, cross-device and unspecified coverage. Stack on narrow screens.
-- Post research: private Admin tab with reviewed/unreviewed report selector and a compact source queue. Expand one record to inspect six labels and edit proposed questions. Keep unknowns visible and distinguish assistant inspection from Admin review.
-- Home loading: preload the six visible desktop previews, with only the first preloaded on narrow screens. Preserve existing image elements during live refreshes. Decode before a brief ordered opacity reveal, leave captions and links available, and skip animation for reduced motion. Stalled artwork cannot hold other panels indefinitely; the unenhanced page retains its images.
-- Public Insights: topic navigation separates Overview, Techniques, Trends, Stores & calendar, Platforms, Player feedback and Method. Genre, linked platform, device and stage filters scope catalogue views; the weekly brief and feedback report retain their explicitly separate scopes. Pie slices and legends show counts and percentages on hover/focus and open matching project lists. Use the same pattern for trend bars and collection breakdowns.
-- Techniques: highlight a source-described workflow, with a bounded excerpt and maker attribution; tools and asset resources remain separate selectable dimensions. Release calendar: exact upcoming Steam dates occupy calendar cells, month-only announcements sit below, and broader or unannounced windows stay in a separate disclosure. Preserve the store check date and source links.
+## Colour
+
+- `--pt-night` (deep indigo) is the header and the home wall in both schemes. `--pt-ink`, `--pt-text`, `--pt-muted` are the reading colours; the system dark preference switches them.
+- Stripe colours: `--band-amber`, `--band-tangerine`, `--band-rose`, `--band-teal`. `--band-ink` is the lettering on amber, tangerine and teal; rose takes white.
+- Amber (`--pt-amber`) is the brand and the primary action. `--pt-link` (rose) is for links, `--pt-gold` for focus and stars on pale grounds.
+- `data-genre="<id>"` sets `--genre` and `--genre-ink`. Use the pair together so text stays readable.
+- Each page opens on its own field: Browse amber, Insights teal, Add your game rose, Feedback and Quiz rose, About night. In the dark scheme amber and teal fields turn to night and colour the lettering.
+
+## Type
+
+- Archivo (variable width) for display. Mastheads use `font-stretch: 125%; font-weight: 900`; section headings 114% / 800.
+- Source Sans 3 for body and controls. Body measure 65–75 characters. Monospace only for code.
+- No kickers above headings and no numbered section labels.
+
+## Components
+
+- Masthead: `<header class="masthead" data-tone="…"><div class="masthead__inner">`. Stripes run along its foot and leave at the right; they draw once on load.
+- Buttons: `.btn` is a chunky cap with a lower edge that presses down. `--primary` amber, `--ink` for use on colour fields, `--ghost` for quiet actions. 44px minimum targets.
+- Focus rings stay visible on every ground. Every animation has a `prefers-reduced-motion` alternative, and content is visible without it.
+
+## Content rules that shape the design
+
+- Show title, maker credit and source on every project. Keep full titles in project notes and accessible names.
+- Never manufacture popularity, urgency or play counts. A count or date on screen comes from a record.
+- Public notes and private questionnaire answers stay clearly labelled as such.
+- Charts keep visible denominators, unknowns, accessible tables and keyboard access. Comparisons never imply cause.
+- Admin tools share the tokens and stay plain.

@@ -1,8 +1,13 @@
 import { request } from './api.js';
 import { state } from './state.js';
 import { editKey } from './guest-key.js';
-import { money, dateLabel, safeUrl, validateSteam } from './collection.js';
-import { $, escHtml as e } from './utils.js';
+import { money, dateLabel, safeUrl, validateSteam, selectGames } from './collection.js';
+import { $, escHtml as e, copyText, showToast } from './utils.js';
+import { projectPath } from './project-url.js';
+import { setOpener } from './dialogs.js';
+import { keepDraft } from './feedback.js';
+// events.js imports this module too; both sides only call each other after load.
+import { navigation, syncDetail } from './events.js';
 import { playLink, relatedSteamLink } from './icons.js';
 import { verifiedSteamDemo } from './steam-demo.js';
 
@@ -46,14 +51,47 @@ function renderMedia(game) {
     ${asset.kind === 'video' ? '<p class="field__hint">Source preview; audio may be unavailable.</p>' : ''}</li>`).join('')}</ul></details>`
     : `<a class="text-link" href="${e(game.preview.sourceUrl)}" target="_blank" rel="noopener noreferrer">Watch the original video on Reddit ↗</a>`;
 }
+// Previous and next walk the list the page is showing, filters and sort included.
+function place() {
+  const games = selectGames(state.games, state);
+  return { games, index: games.findIndex(game => game.id === state.detail?.id) };
+}
+function renderStep() {
+  const { games, index } = place();
+  $('projectPrevious').disabled = index < 1;
+  $('projectNext').disabled = index < 0 || index >= games.length - 1;
+  $('projectPosition').textContent = index < 0 ? '' : `${index + 1} of ${games.length}`;
+}
+function step(delta) {
+  const { games, index } = place(), next = games[index + delta], dialog = $('itemDialog');
+  if (index < 0 || !next || !$('inlineProjectEditor').hidden || !$('quickImagePanel').hidden) return;
+  // A toast would sit behind the open dialog.
+  if (keepDraft()) { $('feedbackMessage').scrollIntoView({ block: 'center' }); return; }
+  // Replace, so Back still returns to the list in one step.
+  state.game = next.id; navigation.replace(); syncDetail();
+  dialog.scrollTop = 0;
+  const card = document.querySelector(`.card-open[data-item="${next.id}"]`);
+  if (card) setOpener(dialog, card);
+  if (document.activeElement?.disabled || document.activeElement === document.body) $(delta > 0 ? 'projectPrevious' : 'projectNext').focus();
+  // Restart the slide that shows which way the list moved.
+  delete dialog.dataset.step; void dialog.offsetWidth; dialog.dataset.step = delta > 0 ? 'next' : 'previous';
+}
+function note(text, tone = '') { $('changeRequestMessage').textContent = text; $('changeRequestMessage').dataset.tone = tone; }
+let copiedTimer;
+function resetShare() {
+  clearTimeout(copiedTimer); delete $('shareGame').dataset.copied;
+  $('shareGame').querySelector('.project-icon__label').textContent = 'Copy link';
+}
 export function prepareProject(game) {
   const changed = projectId !== game.id;
+  renderStep();
   if (changed) {
+    resetShare();
     projectId = game.id; generation++;
     controller?.abort(); controller = new AbortController(); pending = false;
     $('changeRequestPanel').hidden = true; $('changeRequestForm').hidden = false;
     $('requestChange').setAttribute('aria-expanded', 'false');
-    $('changeRequestForm').reset(); $('changeRequestMessage').textContent = ''; $('sendChangeRequest').disabled = false;
+    $('changeRequestForm').reset(); note(''); $('sendChangeRequest').disabled = false;
   }
   const current = generation;
   renderStore(game); renderMedia(game);
@@ -74,21 +112,43 @@ export function prepareProject(game) {
 export function closeProject() {
   generation++; controller?.abort(); pending = false; projectId = ''; mediaVersion = '';
   $('projectMedia').querySelectorAll('video').forEach(video => { video.pause(); video.removeAttribute('src'); video.load(); });
+  resetShare(); delete $('itemDialog').dataset.step;
 }
 export function bindProject() {
   const dialog = $('itemDialog');
-  // Keep hover labels available to keyboards and dismissible without closing the dialog.
+  $('projectPrevious').addEventListener('click', () => step(-1));
+  $('projectNext').addEventListener('click', () => step(1));
+  // Arrow keys step too, except where they already mean something.
   dialog.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !matchMedia('(hover: hover)').matches) return;
-    const visible = [...dialog.querySelectorAll('.project-icon:not([data-tooltip-dismissed])')]
-      .filter(icon => icon.matches(':hover, :focus-visible'));
-    if (!visible.length) return;
-    visible.forEach(icon => { icon.dataset.tooltipDismissed = ''; });
-    event.preventDefault(); event.stopPropagation();
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.closest('input, textarea, select, video, audio, [contenteditable], [role="tab"], [role="radio"]')) return;
+    event.preventDefault(); step(event.key === 'ArrowRight' ? 1 : -1);
   });
-  for (const eventName of ['pointerout', 'focusout']) dialog.addEventListener(eventName, event => {
-    const icon = event.target.closest('.project-icon');
-    if (icon && !icon.contains(event.relatedTarget) && !icon.matches(':hover, :focus-visible')) delete icon.dataset.tooltipDismissed;
+  dialog.addEventListener('animationend', event => { if (event.target === dialog || event.target.parentElement === dialog) delete dialog.dataset.step; });
+  $('shareGame').addEventListener('click', async () => {
+    const id = state.detail?.id;
+    if (!id) return;
+    const copied = await copyText(new URL(projectPath(id), location.origin).href);
+    showToast(copied ? 'Project link copied.' : 'Could not copy. Copy the address from your browser.');
+    if (!copied || state.detail?.id !== id) return;
+    resetShare(); $('shareGame').dataset.copied = ''; $('shareGame').querySelector('.project-icon__label').textContent = 'Link copied';
+    copiedTimer = setTimeout(resetShare, 2400);
+  });
+  $('gameTimeline').addEventListener('click', event => {
+    const list = $('gameTimeline');
+    if (event.target.closest('[data-unfold-history]') && state.detail) {
+      list.dataset.unfolded = state.detail.id;
+      const revealed = [...list.querySelectorAll('li[hidden]')];
+      list.querySelector('.timeline__gap').remove();
+      revealed.forEach(item => { item.hidden = false; });
+      revealed[0]?.querySelector('a')?.focus({ preventScroll: true });
+      return;
+    }
+    const unfold = event.target.closest('[data-unfold-excerpt]');
+    if (!unfold) return;
+    const folded = unfold.previousElementSibling.toggleAttribute('data-folded');
+    unfold.setAttribute('aria-expanded', String(!folded));
+    unfold.textContent = folded ? 'Show the whole excerpt' : 'Show less';
   });
   $('jumpFeedback').addEventListener('click', () => { $('feedbackChoice-idea').focus({ preventScroll: true }); $('feedbackTitle').scrollIntoView({ block: 'start' }); });
   $('requestChange').addEventListener('click', () => {
@@ -96,7 +156,7 @@ export function bindProject() {
     $('requestChange').setAttribute('aria-expanded', 'true');
     const ready = state.service?.capabilities?.changeRequests;
     $('changeRequestForm').hidden = !ready;
-    $('changeRequestMessage').textContent = ready ? '' : 'Change requests are temporarily unavailable. Please use Sources & privacy for the correction contact.';
+    note(ready ? '' : 'Change requests are temporarily unavailable. Please use Sources & privacy for the correction contact.', 'error');
     if (ready) $('changeKind').focus();
     $('changeRequestPanel').scrollIntoView({ block: 'nearest' });
   });
@@ -106,15 +166,15 @@ export function bindProject() {
     if (pending || !state.detail) return;
     const id = state.detail.id, current = generation;
     const body = $('changeBody').value.trim(), link = $('changeUrl').value.trim();
-    if (body.length < 12) { $('changeRequestMessage').textContent = 'Add a little more detail, at least 12 characters.'; $('changeBody').focus(); return; }
-    try { if (link) safeUrl(link); } catch { $('changeRequestMessage').textContent = 'Use an HTTPS link for the suggested source.'; $('changeUrl').focus(); return; }
-    pending = true; $('sendChangeRequest').disabled = true; $('changeRequestMessage').textContent = 'Sending your request…';
+    if (body.length < 12) { note('Add a little more detail, at least 12 characters.', 'error'); $('changeBody').focus(); return; }
+    try { if (link) safeUrl(link); } catch { note('Use an HTTPS link for the suggested source.', 'error'); $('changeUrl').focus(); return; }
+    pending = true; $('sendChangeRequest').disabled = true; note('Sending your request…');
     try {
       await request(`/games/${id}/change-requests`, { method: 'POST', feedbackKey: editKey(true),
         body: { kind: $('changeKind').value, body, suggestedUrl: link || null } });
       if (current !== generation) return;
-      $('changeRequestForm').hidden = true; $('changeRequestMessage').textContent = 'Request received. An admin will review it in the private inbox. Thank you for helping keep this project accurate.';
-    } catch (error) { if (current === generation) $('changeRequestMessage').textContent = error.message; }
+      $('changeRequestForm').hidden = true; note('Request received. An admin will review it in the private inbox. Thank you for helping keep this project accurate.', 'saved');
+    } catch (error) { if (current === generation) note(error.message, 'error'); }
     finally { if (current === generation) { pending = false; $('sendChangeRequest').disabled = false; } }
   });
   $('projectMedia').addEventListener('click', event => {

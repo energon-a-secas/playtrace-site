@@ -1,7 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-season="off">
 <head>
   <meta charset="UTF-8">
+  <!-- Strict CSP. An inline script runs only if its sha256 is listed: the one hash is the theme
+       guard further down, so editing that script means re-hashing it (smoke check 29 reports a
+       mismatch). Inline on*="" handlers never run; attach listeners from a script file. Add a
+       source only when the page loads from it, as an exact host or a pinned path, never a whole
+       package CDN: a Convex deployment adds its https and wss URLs to connect-src, and sign-in
+       adds the CSP table in packages/neorgon-ui/auth/README.md. frame-ancestors, report-uri and
+       sandbox are ignored in a meta tag, so they are left out. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-na6phygP/tfoCIp4oBeQgGJJpQsZob/udrLum+20QTI=' https://gc.zgo.at https://static.cloudflareinsights.com https://clerk.neorgon.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.neorgon.org/v1.0.0/; img-src 'self' data: https://playtrace-api.neorgon.workers.dev https://neorgon.goatcounter.com https://img.clerk.com https://preview.redd.it https://cf.preview.redd.it https://external-preview.redd.it https://i.redd.it https://b.thumbs.redditmedia.com https://a.thumbs.redditmedia.com; font-src 'self'; connect-src 'self' https://playtrace-api.neorgon.workers.dev https://neorgon.goatcounter.com https://cloudflareinsights.com https://clerk.neorgon.com https://challenges.cloudflare.com; manifest-src 'self'; frame-src https://challenges.cloudflare.com; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -9,37 +17,123 @@
   <meta name="apple-mobile-web-app-title" content="Playtrace">
   <link rel="manifest" href="/site.webmanifest">
   <meta name="neo-mark" content="on">
+  <meta name="neo-repo" content="energon-a-secas/playtrace-site">
   <title>Not found | Playtrace</title>
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1a1550">
+  <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Fleet design tokens: canonical, do not redeclare locally (docs/references/new-project-context.md, Design) -->
   <link rel="stylesheet" href="https://cdn.neorgon.org/v1.0.0/styles/base.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <!-- template:styles -->
+<link rel="stylesheet" href="/css/collection.css">
+  <!-- /template:styles -->
+  <!-- Neorgon Header Kit (vendored; ?header=live swaps CSS to CDN). Keep after style.css, the kit owns the header. -->
+  <script>(function(){var m=location.search.match(/[?&]theme=([\w-]+)/)||document.cookie.match(/(?:^|;\s*)neo_theme=([\w-]+)/);if(m&&m[1]!=='default')document.documentElement.dataset.theme=decodeURIComponent(m[1]);})();</script>
+  <link rel="stylesheet" href="/css/neorgon-header.css">
+  <link rel="stylesheet" href="/css/neorgon-themes.css">
+  <link rel="stylesheet" href="https://cdn.neorgon.org/v1.0.0/header/season.css">
+  <script defer src="/js/neorgon-header.js"></script>
+  <!-- Neorgon Footer Kit (vendored). Pins the footer to the viewport floor on short
+       pages and builds the meta bar + back-to-top. See packages/neorgon-ui/footer/README.md.
+       Optional stamps: <meta name="neo-repo"|"neo-version"|"neo-updated"> -->
+  <link rel="stylesheet" href="/css/neorgon-footer.css">
+  <script defer src="/js/neorgon-footer.js"></script>
+  <meta name="clerk-publishable-key" content="pk_live_Y2xlcmsubmVvcmdvbi5jb20k">
+  <link rel="stylesheet" href="/css/neorgon-auth.css">
+  <!-- Neorgon Beacon Kit (vendored). Report-an-issue ladybug in the footer bar: it
+       carries page context to balise.neorgon.com in a URL fragment and the
+       visitor writes there. No form on this page and no request from it.
+       Opt out per page with <meta name="beacon" content="off">.
+       See packages/neorgon-ui/beacon/README.md. -->
+  <meta name="beacon-site" content="playtrace-site">
+  <link rel="stylesheet" href="/css/neorgon-beacon.css">
+  <script defer src="/js/neorgon-beacon.js"></script>
+  <script defer src="/js/site-footer.js"></script>
+  <link rel="stylesheet" href="/css/report.css">
+  <link rel="stylesheet" href="/css/campaign.css">
+  <link rel="stylesheet" href="/css/cabinet.css">
+  <!-- This page is served for every unknown address, at any depth: keep every URL absolute. -->
   <style>
-    /* Self-contained on purpose. A 404 that depends on the site's own CSS
-       bundle breaks exactly when something is already wrong with the paths. */
-    body {
-      margin: 0; min-height: 100dvh; display: grid; place-items: center;
-      background: #0a0a12; color: #f4f4f8; text-align: center;
-      font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
-      padding: 2rem;
-    }
-    .code { font-size: clamp(4rem, 18vw, 9rem); font-weight: 800; line-height: 1;
-            margin: 0; color: #f9b73f; letter-spacing: -.04em; }
-    h1 { font-size: clamp(1.1rem, 4vw, 1.5rem); font-weight: 600; margin: .75rem 0 .35rem; }
-    p  { color: rgba(255,255,255,.62); margin: 0 0 1.75rem; max-width: 34ch; }
-    a  { display: inline-block; padding: .7rem 1.4rem; border-radius: 8px;
-         background: #f9b73f; color: #142038; text-decoration: none; font-weight: 600; }
-    a:hover { filter: brightness(1.1); }
-    a + a { margin-left: .6rem; background: transparent; color: rgba(255,255,255,.72);
-            border: 1px solid rgba(255,255,255,.18); }
+    .lost { display: flex; flex-direction: column; flex: 1 0 auto; }
+    .lost .masthead { flex: 1 0 auto; --stripes: url('/assets/art/stripes-broken.svg'); }
+    .lost .masthead::before { background-size: auto clamp(220px, 24vw, 340px); }
+    .lost .masthead__inner { padding-bottom: clamp(200px, 24vw, 340px); }
+    /* The broken stripes close the page; the footer's own band would double them. */
+    html .lost + .neo-footer { --footer-band: 0px; }
+    .lost h1 { max-width: 16ch; }
+    /* The ink cap disappears on a night field: raise it instead. */
+    .lost .btn--ink { --cap: var(--pt-night-raised); --cap-side: var(--pt-night-line); }
+    .lost .btn--ink:hover { background: var(--pt-night-line); }
+    .lost__status:empty { display: none; }
+    .lost__status { font-weight: 700; }
+    .lost__ways { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; padding: 0; list-style: none; }
+    @media (max-width: 420px) { .lost__ways, .lost__ways .btn { width: 100%; } }
   </style>
 </head>
-<body>
-  <main>
-    <p class="code">404</p>
-    <h1>That page is not here</h1>
-    <p>The link may be old, or the address may have a typo in it.</p>
-    <a href="/">Back to Playtrace</a>
-    <a href="/browse/">Browse games</a>
+<body data-page="missing">
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Neorgon Header Kit contract (packages/neorgon-ui/header/README.md).
+       data-header-mode: hub (glass) | content (sticky gradient) | app (slim, auto-hides on scroll).
+       Pick content for learning/content sites, app for tool-dense sites. -->
+  <header class="header-bar" data-header-mode="content" data-header-skin="custom">
+    <div class="header-logo">
+      <!-- PATTERN: one link: mark + name go to THIS site's home (root or #home)
+           so clicking either resets the view. The hub icon in .header-right
+           is the only header link to neorgon.com. -->
+      <a href="/" class="header-title-link">
+        <img src="/energon-classic-logo.png" class="header-logo-img" alt="">
+        <div class="header-title-wrap">
+          <span class="header-site-name">Playtrace</span>
+          <div class="header-subtitle">Games in the making</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- .header-right owns margin-left:auto; home icon is always last. -->
+    <div class="header-right">
+      <!-- template:actions -->
+<div class="header-actions">
+  <a class="btn btn--ghost btn--sm" href="/browse/">Browse</a>
+  <a class="btn btn--ghost btn--sm" href="/shuffle/">Shuffle</a>
+  <a class="btn btn--ghost btn--sm" href="/insights/">Insights</a>
+  <a class="btn btn--ghost btn--sm" href="/about/">About</a>
+  <a class="btn btn--ghost btn--sm" href="/submit/">Add your game</a>
+</div>
+  <!-- /template:actions -->
+
+      <a class="header-home" href="https://neorgon.com/" title="neorgon.com" aria-label="Neorgon home">
+        <svg class="nh-hub-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 4.4 18.58 8.2 18.58 15.8 12 19.6 5.42 15.8 5.42 8.2Z" fill="currentColor" stroke="none"/>
+          <g class="nh-orbit">
+            <path d="M2.47 17.50 A11.0 11.0 0 0 1 14.85 1.37" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+            <path d="M21.53 6.50 A11.0 11.0 0 0 1 9.15 22.63" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+            <circle cx="21.71" cy="6.84" r="1.25" fill="currentColor"/>
+            <circle cx="2.29" cy="17.16" r="1.25" fill="currentColor"/>
+          </g>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="lost" tabindex="-1">
+    <div class="masthead" data-tone="night">
+      <div class="masthead__inner">
+        <h1>That page is not here</h1>
+        <p>The link may be old, or the address may have a typo in it.</p>
+        <p id="missingStatus" class="lost__status" role="status"></p>
+        <ul class="lost__ways">
+          <li><a class="btn btn--primary" href="/browse/">Browse games</a></li>
+          <li><a class="btn btn--ink" href="/shuffle/">Shuffle</a></li>
+          <li><a class="btn btn--ink" href="/games/">Game directory</a></li>
+        </ul>
+      </div>
+    </div>
   </main>
-<script type="module" src="/js/missing-game.js"></script>
+  <footer class="neo-footer" data-footer-mode="minimal"><p class="neo-footer-note">Playtrace · <a href="/">Home</a> · <a href="/about/">Sources &amp; privacy</a></p></footer>
+  <script type="module" src="/js/missing-game.js"></script>
 </body>
 </html>

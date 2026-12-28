@@ -8,6 +8,8 @@ import { compactCatalog, expandCatalog } from '../js/catalog-compact.js';
 import { linkBroken } from '../js/link-health.js';
 import { makerLabel, directGame } from '../js/maker-submissions.js';
 import { stalledNotice } from '../js/freshness.js';
+import { titleCard } from '../js/title-card.js';
+import { traceLine } from '../js/trace-line.js';
 import { feedbackQuestions, feedbackOptions, feedbackExperiences, validChoices } from '../js/feedback-options.js';
 import { createFavoritesStore } from '../js/favorites.js';
 
@@ -172,8 +174,17 @@ test('same-timestamp catalogue refresh removes missing cards and updates searcha
   globalThis.location = { href: 'https://playtrace.example/' };
   try {
     let makers=[];
-    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: { removalContact: 'https://balise.neorgon.com/report/' }, e: String, linkBroken, stalledNotice, redditScoreBadge, makerLabel, directGame, syncMakers:games=>makers=games.map(g=>g.author.name), icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
+    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: { removalContact: 'https://balise.neorgon.com/report/' }, e: String, linkBroken, stalledNotice, redditScoreBadge, makerLabel, directGame, titleCard, traceLine, syncMakers:games=>makers=games.map(g=>g.author.name), icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
     renderer.render();
+    const shown = selectGames(state.games, state).slice(0, 60), cards = $('itemList').innerHTML;
+    assert.equal(cards.split('class="title-card"').length - 1, shown.filter(game => !game.preview.posterUrl && !(game.preview.kind === 'image' && game.preview.url)).length, 'A project without a preview gets a title card');
+    assert.equal(cards.split('class="trace"').length - 1, shown.filter(game => game.posts.length > 1).length, 'Only a project with updates shows its trace');
+    assert.match($('genreRail').innerHTML, /data-genre-filter="all" aria-pressed="true">All genres <span>\d+<\/span>/);
+    state.category = shown[0].category; renderer.render();
+    assert.match($('activeFilters').innerHTML, /data-clear-filter="category"/);
+    assert.equal($('activeFilterBar').hidden, false);
+    state.category = 'all'; renderer.render();
+    assert.equal($('activeFilters').innerHTML, ''); assert.equal($('activeFilterBar').hidden, true);
     const removed = state.games[0].id;
     state.games = state.games.filter(game => game.id !== removed);
     state.catalog = { ...catalogue, games: state.games };
@@ -200,7 +211,7 @@ test('background catalogue pages preserve visible card nodes while same-timestam
   let replacements = 0, html = '';
   Object.defineProperty($('itemList'), 'innerHTML', { get: () => html, set: value => { replacements++; html = value; } });
   try {
-    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: {}, e: String, linkBroken, stalledNotice, redditScoreBadge, makerLabel, directGame, syncMakers:()=>{}, icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
+    const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: {}, e: String, linkBroken, stalledNotice, redditScoreBadge, makerLabel, directGame, titleCard, traceLine, syncMakers:()=>{}, icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
     renderer.render(); assert.equal(replacements, 1);
     state.games = all; state.catalogPartial = false; state.status = 'ready'; renderer.render();
     assert.equal(replacements, 1, 'Unchanged visible cards retain their existing DOM and focus');

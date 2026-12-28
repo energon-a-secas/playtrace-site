@@ -2,6 +2,7 @@ import { initInsights, loadInsights } from './admin-insights.js';
 import { request } from './api.js';
 import { NeoAuth } from './neorgon-auth.js';
 import { initInsightNavigation } from './insight-navigation.js';
+import { enableProjectArt } from './insight-projects.js';
 
 // An hourly public snapshot avoids re-reading the entire archive per visitor.
 // Never use the admin endpoint or cache an authenticated response here.
@@ -18,6 +19,7 @@ async function evidenceRequest(path){
   return request(path);
 }
 initInsightNavigation();
+enableProjectArt();
 initInsights({request:evidenceRequest,publicMode:true});
 loadInsights();
 NeoAuth.start();
