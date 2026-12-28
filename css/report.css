@@ -1,31 +1,10 @@
 /* Report-inspired site styles. Shared header/footer kits stay untouched. */
-@font-face { font-family: Archivo; font-style: normal; font-weight: 400 800; font-display: swap; src: url('../assets/fonts/archivo-latin.woff2') format('woff2'); }
-@font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('../assets/fonts/source-sans-3-latin.woff2') format('woff2'); }
-:root {
-  --pt-bg: oklch(0.97 0.006 260); --pt-paper: oklch(0.995 0.002 260); --pt-soft: oklch(0.95 0.009 260);
-  --pt-ink: oklch(0.27 0.046 262); --pt-text: oklch(0.4 0.035 262); --pt-muted: oklch(0.49 0.027 262);
-  --pt-line: oklch(0.875 0.016 260); --pt-control-line: oklch(0.655 0.026 260);
-  --pt-gold: oklch(0.48 0.103 73); --pt-amber: oklch(0.82 0.15 78); --pt-amber-soft: oklch(0.95 0.035 80);
-  --pt-green: oklch(0.43 0.07 165); --pt-green-soft: oklch(0.94 0.025 164);
-  --pt-blue: oklch(0.47 0.09 260); --pt-blue-soft: oklch(0.935 0.018 260);
-  --pt-night: oklch(0.23 0.044 262); --pt-night-text: oklch(0.98 0.005 260); --pt-night-muted: oklch(0.79 0.022 260);
-  --pt-body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
-  --pt-display: Archivo, 'Helvetica Neue', sans-serif; --pt-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-}
-html { color-scheme: light; scroll-padding-top: 92px; }
+html { scroll-padding-top: 92px; }
 body {
   background: var(--pt-bg); color: var(--pt-ink); font-family: var(--pt-body); -webkit-font-smoothing: antialiased; line-height: 1.5;
   --footer-text: var(--pt-muted); --footer-text-strong: var(--pt-ink); --footer-border: var(--pt-line);
   --footer-border-strong: var(--pt-control-line); --footer-accent: var(--pt-gold); --footer-surface: var(--pt-paper); --footer-hover: var(--pt-soft);
   --footer-text-dim: var(--pt-ink);
-}
-/* Documented custom-skin extension preserves visitor themes and the kit's geometry. */
-html:not([data-theme]) .header-bar[data-header-skin="custom"] {
-  --header-bg-start: var(--pt-paper); --header-bg-mid: var(--pt-paper); --header-bg-end: var(--pt-paper);
-  --header-accent: var(--pt-gold); --header-text: var(--pt-ink); --header-text-dim: var(--pt-muted); --header-icon-color: var(--pt-muted);
-  --header-border: var(--pt-line); --header-border-strong: var(--pt-control-line); --header-control-border: var(--pt-line);
-  --header-menu-bg: var(--pt-paper); --header-menu-hover: var(--pt-soft);
-  --header-edge-from: var(--pt-line); --header-edge-to: var(--pt-line); --header-focus: var(--pt-gold);
 }
 .header-bar .header-actions > .btn { color: var(--header-text); border-color: var(--header-control-border); font-size: 13px; }
 .header-bar .header-actions > .btn:hover { color: var(--header-text); background: var(--header-menu-hover); }
@@ -335,17 +314,6 @@ dialog.dialog { background: var(--pt-paper); color: var(--pt-text); border: 1px 
   .collection-snapshot { grid-template-columns: 1fr; }
   .stage-chart { grid-column: 1; grid-row: auto; padding-top: 12px; }
   .stage-row { font-size: 13px; }
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --pt-bg: oklch(0.19 0.027 262); --pt-paper: oklch(0.235 0.032 262); --pt-soft: oklch(0.28 0.035 262);
-    --pt-ink: oklch(0.95 0.008 262); --pt-text: oklch(0.83 0.017 262); --pt-muted: oklch(0.72 0.028 262);
-    --pt-line: oklch(0.36 0.032 262); --pt-control-line: oklch(0.59 0.032 262);
-    --pt-gold: oklch(0.82 0.15 78); --pt-amber-soft: oklch(0.3 0.035 78);
-    --pt-green: oklch(0.79 0.09 165); --pt-green-soft: oklch(0.29 0.029 165);
-    --pt-blue: oklch(0.77 0.075 260); --pt-blue-soft: oklch(0.3 0.044 260);
-  }
-  html { color-scheme: dark; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media print {

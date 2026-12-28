@@ -1,0 +1,138 @@
+/* Playtrace's own look: arcade cabinet side art. Flat colour fields, bent
+   stripes and wide lettering. Tokens and the pieces every page shares live
+   here; a page's layout stays in its own file. See DESIGN.md. */
+@font-face { font-family: Archivo; font-style: normal; font-weight: 400 900; font-stretch: 100% 125%; font-display: swap; src: url('../assets/fonts/archivo-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('../assets/fonts/source-sans-3-latin.woff2') format('woff2'); }
+:root {
+  --pt-bg: oklch(0.965 0.012 280); --pt-paper: oklch(0.995 0.003 280); --pt-soft: oklch(0.932 0.022 280);
+  --pt-ink: oklch(0.26 0.1 280); --pt-text: oklch(0.38 0.065 280); --pt-muted: oklch(0.47 0.055 280);
+  --pt-line: oklch(0.865 0.03 280); --pt-control-line: oklch(0.61 0.06 280);
+  --pt-gold: oklch(0.47 0.115 62); --pt-amber: oklch(0.82 0.158 78); --pt-amber-soft: oklch(0.945 0.05 82);
+  --pt-green: oklch(0.43 0.085 172); --pt-green-soft: oklch(0.93 0.04 172);
+  --pt-blue: oklch(0.46 0.15 275); --pt-blue-soft: oklch(0.925 0.035 275);
+  --pt-link: oklch(0.48 0.19 8);
+  /* The night field: the header, dialogs' banners and the home wall, in both schemes. */
+  --pt-night: oklch(0.25 0.105 280); --pt-night-raised: oklch(0.32 0.12 280); --pt-night-line: oklch(0.45 0.12 280);
+  --pt-night-text: oklch(0.985 0.008 280); --pt-night-muted: oklch(0.83 0.045 280);
+  /* Stripe colours. Dark ink reads on amber, tangerine and teal; white on rose. */
+  --band-amber: oklch(0.82 0.158 78); --band-tangerine: oklch(0.71 0.19 45); --band-rose: oklch(0.56 0.215 12); --band-teal: oklch(0.7 0.12 190);
+  --band-ink: oklch(0.23 0.1 280);
+  --pt-body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  --pt-display: Archivo, 'Helvetica Neue', sans-serif; --pt-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --pt-ease: cubic-bezier(.16, 1, .3, 1);
+  --pt-gutter: clamp(20px, 4vw, 64px); --pt-wide: 1440px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pt-bg: oklch(0.185 0.06 280); --pt-paper: oklch(0.235 0.075 280); --pt-soft: oklch(0.29 0.085 280);
+    --pt-ink: oklch(0.965 0.012 280); --pt-text: oklch(0.86 0.03 280); --pt-muted: oklch(0.76 0.045 280);
+    --pt-line: oklch(0.36 0.085 280); --pt-control-line: oklch(0.61 0.08 280);
+    --pt-gold: oklch(0.84 0.15 80); --pt-amber-soft: oklch(0.33 0.065 72);
+    --pt-green: oklch(0.82 0.1 178); --pt-green-soft: oklch(0.31 0.055 185);
+    --pt-blue: oklch(0.82 0.08 275); --pt-blue-soft: oklch(0.34 0.1 277);
+    --pt-link: oklch(0.8 0.12 15);
+    --pt-night: oklch(0.225 0.085 280);
+  }
+}
+html { color-scheme: light; background: var(--pt-bg); accent-color: var(--pt-gold); scrollbar-color: var(--pt-control-line) transparent; }
+@media (prefers-color-scheme: dark) { html { color-scheme: dark; } }
+::selection { background: var(--band-rose); color: #fff; }
+
+/* The header is the cabinet's marquee: night in both schemes. The documented
+   custom skin keeps visitor themes and the kit's geometry. */
+html:not([data-theme]) .header-bar[data-header-skin="custom"] {
+  --header-bg-start: var(--pt-night); --header-bg-mid: var(--pt-night); --header-bg-end: var(--pt-night);
+  --header-accent: var(--pt-amber); --header-text: var(--pt-night-text); --header-text-dim: var(--pt-night-muted); --header-icon-color: var(--pt-night-muted);
+  --header-border: transparent; --header-border-strong: var(--pt-night-line); --header-control-border: transparent;
+  --header-menu-bg: var(--pt-night); --header-menu-hover: var(--pt-night-raised);
+  --header-edge-from: var(--band-amber); --header-edge-to: var(--band-rose); --header-focus: var(--pt-amber);
+}
+.header-bar .header-site-name { color: var(--header-text); }
+html:not([data-theme]) .header-bar .header-actions > .btn { border-color: transparent; font: 700 14px/1 var(--pt-display); font-stretch: 108%; }
+html:not([data-theme]) .header-bar .header-actions > a[aria-current="page"]:not(.header-quiz-link) { background: var(--pt-amber); color: var(--band-ink); border-color: transparent; font-weight: 800; }
+
+/* ── Lettering ─────────────────────────────────────────────── */
+.pt-wide, .masthead :is(h1, h2) { font-family: var(--pt-display); font-stretch: 125%; font-weight: 900; letter-spacing: -.035em; line-height: .98; text-wrap: balance; }
+:is(.collection, .dialog, .game-page) :is(h1, h2, h3) { font-stretch: 114%; font-weight: 800; letter-spacing: -.025em; }
+
+/* ── Buttons: a chunky cap that presses down ─────────────────
+   --cap is the face, --cap-side its lower edge. */
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn {
+  --cap: var(--pt-paper); --cap-ink: var(--pt-ink); --cap-side: var(--pt-control-line);
+  background: var(--cap); color: var(--cap-ink); border: 1px solid var(--cap-side); border-radius: 10px;
+  box-shadow: 0 3px 0 var(--cap-side); font: 750 15px/1.3 var(--pt-body); min-height: 46px; padding: 10px 18px;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 160ms ease-out;
+}
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn:hover { background: color-mix(in oklch, var(--cap) 88%, var(--cap-ink)); color: var(--cap-ink); box-shadow: 0 3px 0 var(--cap-side); }
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--cap-side); }
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn--primary { --cap: var(--pt-amber); --cap-ink: var(--band-ink); --cap-side: oklch(0.6 0.13 65); }
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn--primary:hover { background: oklch(0.87 0.15 85); }
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn--ink { --cap: var(--band-ink); --cap-ink: #fff; --cap-side: oklch(0.14 0.07 280); }
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn--ink:hover { background: oklch(0.32 0.13 280); }
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn--ghost { --cap: transparent; border-color: transparent; box-shadow: none; }
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn--ghost:hover { background: var(--pt-soft); box-shadow: none; }
+:is(.collection, .dialog, .game-page, .masthead, .home-stage) .btn:disabled { transform: none; box-shadow: none; }
+
+/* ── Masthead: every page opens on its own colour field ──────
+   <header class="masthead" data-tone="amber|teal|rose|night">
+     <div class="masthead__inner"><h2>…</h2><p>…</p></div></header>
+   The stripes run along the foot, turn 45° and leave at the right. */
+.masthead { --tone: var(--band-amber); --tone-ink: var(--band-ink); --stripes: url('/assets/art/stripes-on-amber.svg'); position: relative; isolation: isolate; overflow: clip; width: 100%; background: var(--tone); color: var(--tone-ink); }
+.masthead[data-tone="teal"] { --tone: var(--band-teal); --stripes: url('/assets/art/stripes-on-teal.svg'); }
+.masthead[data-tone="rose"] { --tone: var(--band-rose); --tone-ink: #fff; --stripes: url('/assets/art/stripes-on-rose.svg'); }
+.masthead[data-tone="night"] { --tone: var(--pt-night); --tone-ink: var(--pt-night-text); --stripes: url('/assets/art/stripes-on-night.svg'); }
+@media (prefers-color-scheme: dark) {
+  /* A slab of amber is too bright at night: the letters carry the tone instead. */
+  .masthead:is(:not([data-tone]), [data-tone="amber"], [data-tone="teal"]) { --tone: var(--pt-night); --tone-ink: var(--pt-night-text); --stripes: url('/assets/art/stripes-on-night.svg'); }
+  .masthead:is(:not([data-tone]), [data-tone="amber"]) :is(h1, h2) { color: var(--band-amber); }
+  .masthead[data-tone="teal"] :is(h1, h2) { color: var(--band-teal); }
+}
+.masthead::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--stripes) right bottom / auto 100% no-repeat; animation: stripes-run 1100ms var(--pt-ease) both; }
+.masthead__inner { max-width: var(--pt-wide); margin-inline: auto; padding: clamp(32px, 4.5vw, 60px) var(--pt-gutter) clamp(84px, 9vw, 120px); min-height: clamp(230px, 24vw, 340px); }
+.masthead :is(h1, h2) { color: inherit; font-size: clamp(38px, 6vw, 84px); max-width: 13ch; margin: 0; }
+.masthead p { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; max-width: 46ch; margin: 16px 0 0; color: inherit; }
+.masthead a:not(.btn) { color: inherit; text-underline-offset: 4px; }
+.masthead :focus-visible { outline: 3px solid var(--tone-ink); outline-offset: 3px; }
+@keyframes stripes-run { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (max-width: 700px) {
+  .masthead__inner { min-height: 0; padding-bottom: 84px; }
+  .masthead::before { background-size: auto 220px; }
+}
+@media (prefers-reduced-motion: reduce) { .masthead::before { animation: none; } }
+
+/* ── Genre colours ───────────────────────────────────────────
+   One face and one readable ink for each genre, wherever it appears. */
+[data-genre] { --genre: oklch(0.46 0.07 280); --genre-ink: #fff; }
+[data-genre="action"] { --genre: oklch(0.53 0.205 16); }
+[data-genre="rpg"] { --genre: oklch(0.42 0.17 285); }
+[data-genre="strategy"] { --genre: oklch(0.48 0.15 258); }
+[data-genre="simulation"] { --genre: oklch(0.74 0.15 142); --genre-ink: var(--band-ink); }
+[data-genre="adventure"] { --genre: oklch(0.72 0.125 188); --genre-ink: var(--band-ink); }
+[data-genre="puzzle"] { --genre: oklch(0.82 0.158 78); --genre-ink: var(--band-ink); }
+[data-genre="arcade"] { --genre: oklch(0.72 0.18 45); --genre-ink: var(--band-ink); }
+[data-genre="clicker"] { --genre: oklch(0.78 0.14 105); --genre-ink: var(--band-ink); }
+[data-genre="card-game"] { --genre: oklch(0.45 0.12 158); }
+[data-genre="racing"] { --genre: oklch(0.55 0.2 32); }
+[data-genre="horror"] { --genre: oklch(0.29 0.095 20); }
+[data-genre="survival"] { --genre: oklch(0.44 0.085 115); }
+[data-genre="sports"] { --genre: oklch(0.77 0.13 225); --genre-ink: var(--band-ink); }
+[data-genre="platformer"] { --genre: oklch(0.76 0.14 340); --genre-ink: var(--band-ink); }
+[data-genre="rhythm"] { --genre: oklch(0.5 0.21 325); }
+
+/* ── Title card: stands in when a project has no preview ─────
+   Lettering on the genre's colour, never invented artwork. js/title-card.js. */
+.title-card { container-type: size; position: absolute; inset: 0; overflow: clip; display: flex; align-items: flex-end; background: var(--genre); color: var(--genre-ink); }
+.title-card::before { content: ''; position: absolute; inset: 0; --s: 7cqh; --a: color-mix(in oklch, var(--genre) 72%, var(--genre-ink)); --b: color-mix(in oklch, var(--genre) 84%, var(--genre-ink));
+  background: linear-gradient(135deg, transparent calc(var(--at) - 2*var(--s)), var(--b) 0 calc(var(--at) - var(--s)), transparent 0 var(--at), var(--a) 0 calc(var(--at) + var(--s)), transparent 0 calc(var(--at) + 2*var(--s)), var(--b) 0 calc(var(--at) + 3*var(--s)), transparent 0); }
+.title-card[data-cut="0"] { --at: 78%; } .title-card[data-cut="1"] { --at: 24%; } .title-card[data-cut="2"] { --at: 62%; } .title-card[data-cut="3"] { --at: 90%; }
+.title-card[data-cut="1"]::before, .title-card[data-cut="3"]::before { transform: scaleX(-1); }
+.title-card__name { position: relative; padding: 7cqh 6cqw; font: 900 clamp(15px, 11cqw, 64px)/1 var(--pt-display); font-stretch: 125%; letter-spacing: -.035em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.title-card[data-long] .title-card__name { font-size: clamp(13px, 7.4cqw, 40px); }
+
+/* ── Trace: a project's posts along time, from js/trace-line.js ── */
+.trace { display: block; width: 100%; height: 22px; overflow: visible; color: var(--pt-link); }
+.trace path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: miter; }
+.trace circle { fill: var(--pt-paper); stroke: currentColor; stroke-width: 3; }
+.trace circle:last-of-type { fill: currentColor; }
+@media (forced-colors: active) { .title-card, .masthead { border-bottom: 1px solid CanvasText; } }
+@media print { .masthead::before { display: none; } }

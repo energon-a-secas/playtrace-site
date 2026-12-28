@@ -5,6 +5,8 @@ import { CONFIG } from './config.js';
 import { $, escHtml as e } from './utils.js';
 import { projectPath } from './project-url.js';
 import { icon, playLink } from './icons.js';
+import { titleCard } from './title-card.js';
+import { traceLine } from './trace-line.js';
 import { syncMakers } from './maker-combobox.js';
 import { linkBroken } from './link-health.js';
 import { stalledNotice } from './freshness.js';
@@ -17,7 +19,7 @@ const sourceLink = (url, text, className = 'text-link') => `<a class="${classNam
 
 function image(game, priority = false) {
   const url = game.preview.posterUrl || (game.preview.kind === 'image' ? game.preview.url : null);
-  return `<div class="game-image${url ? '' : ' game-image--missing'}" data-preview-kind="${e(game.preview.kind)}">${url ? `<img src="${e(url)}" alt="${e(game.preview.alt || game.title)}" width="640" height="400" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">` : ''}<span class="image-fallback">${directGame(game.id) ? 'No preview yet' : `Preview on the original post ${arrow}`}</span></div>`;
+  return `<div class="game-image${url ? '' : ' game-image--missing'}" data-preview-kind="${e(game.preview.kind)}">${url ? `<img src="${e(url)}" alt="${e(game.preview.alt || game.title)}" width="640" height="400" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">` : titleCard(game)}<span class="image-fallback">${directGame(game.id) ? 'No preview yet' : `Preview on the original post ${arrow}`}</span></div>`;
 }
 
 let optionsGames;
