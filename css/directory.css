@@ -1,0 +1,173 @@
+/* Prerendered index pages: genre and platform pages (/games/horror/,
+   /games/browser/) and the paginated directory (/games/). No script runs here. */
+.game-page--index { max-width: none; padding: 0 0 72px; }
+.index-body { max-width: var(--pt-wide); margin-inline: auto; padding-inline: var(--pt-gutter); }
+.index-section { margin-top: clamp(36px, 5vw, 64px); }
+.index-section > h2 { font-family: var(--pt-display); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.1; color: var(--pt-ink); margin: 0 0 18px; }
+
+/* ── Masthead ────────────────────────────────────────────────
+   A platform page takes a stripe colour, a genre page its genre's. The field
+   reaches the masthead through --genre, so one set of rules serves both. */
+[data-field="teal"] { --genre: var(--band-teal); --genre-ink: var(--band-ink); }
+[data-field="tangerine"] { --genre: var(--band-tangerine); --genre-ink: var(--band-ink); }
+[data-field="rose"] { --genre: var(--band-rose); --genre-ink: #fff; }
+.masthead.index-masthead:is([data-genre], [data-field]) {
+  --tone: var(--genre); --tone-ink: var(--genre-ink);
+  --s1: var(--tone-ink); --s2: color-mix(in oklch, var(--tone) 45%, var(--tone-ink)); --s3: color-mix(in oklch, var(--tone) 72%, var(--tone-ink)); --s4: color-mix(in oklch, var(--tone) 80%, black);
+}
+@media (prefers-color-scheme: dark) {
+  /* A bright slab glares at night: the field deepens and the stripes keep the colour. */
+  .masthead.index-masthead:is([data-genre], [data-field]) {
+    --tone: color-mix(in oklch, var(--genre) 40%, var(--pt-night)); --tone-ink: var(--pt-night-text);
+    --s2: color-mix(in oklch, var(--genre) 55%, white); --s3: color-mix(in oklch, var(--genre) 80%, white); --s4: color-mix(in oklch, var(--tone) 70%, black);
+  }
+  @supports (color: oklch(from red l c h)) {
+    .masthead.index-masthead:is([data-genre], [data-field]) { --tone: oklch(from var(--genre) min(l, 0.34) calc(c * 0.75) h); }
+  }
+}
+.index-masthead:is([data-genre], [data-field])::before { content: none; }
+.index-masthead { --stripes-height: min(100%, 300px); }
+.index-masthead::before { background-size: auto var(--stripes-height); }
+.index-stripes { position: absolute; z-index: -1; right: 0; bottom: 0; height: var(--stripes-height); width: auto; aspect-ratio: 8 / 1; fill: none; stroke-width: 26.6; stroke-linejoin: miter; animation: stripes-run 1100ms var(--pt-ease) both; }
+.index-stripes path:nth-child(1) { stroke: var(--s1); }
+.index-stripes path:nth-child(2) { stroke: var(--s2); }
+.index-stripes path:nth-child(3) { stroke: var(--s3); }
+.index-stripes path:nth-child(4) { stroke: var(--s4); }
+/* .game-page narrows every heading it holds; the masthead keeps its wide lettering. */
+.masthead.index-masthead h1 { color: var(--tone-ink); font-stretch: 125%; font-weight: 900; letter-spacing: -.035em; font-size: clamp(34px, 5.2vw, 72px); max-width: 17ch; overflow-wrap: anywhere; }
+.index-crumb { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-height: 44px; margin: -12px 0 6px; font-size: 14px; font-weight: 600; }
+.index-crumb a { display: inline-flex; align-items: center; min-height: 44px; }
+.index-counts { display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 0; margin: 22px 0 0; list-style: none; font-size: 15px; font-weight: 600; }
+.index-counts strong { font: 900 clamp(26px, 3vw, 40px)/1 var(--pt-display); font-stretch: 125%; letter-spacing: -.03em; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.index-masthead .landing-intro { margin-top: 10px; }
+.index-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.masthead .index-actions { margin-top: 24px; max-width: none; }
+.index-actions .btn { text-decoration: none; }
+.index-masthead:is([data-genre], [data-field]) .btn:not(.btn--ghost) { --cap: var(--tone-ink); --cap-ink: color-mix(in oklch, var(--tone) 78%, black); --cap-side: color-mix(in oklch, var(--tone) 55%, black); border-color: transparent; }
+.index-masthead .btn--ghost { --cap: transparent; --cap-ink: var(--tone-ink); color: var(--tone-ink); border-color: currentColor; }
+.index-masthead .btn--ghost:hover { background: color-mix(in oklch, var(--tone-ink) 16%, transparent); color: var(--tone-ink); }
+/* Short stripes on a phone, so the bend stays clear of the text and buttons. */
+@media (max-width: 700px) {
+  .index-masthead { --stripes-height: 104px; }
+  .index-masthead .masthead__inner { padding-bottom: 116px; }
+}
+@media (prefers-reduced-motion: reduce) { .index-stripes { animation: none; } }
+
+/* ── Genre and platform pages: art first ─────────────────────
+   One link per card: the title's link stretches over the whole card and the
+   play action sits above it. */
+.landing-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; gap: 32px 22px; padding: 0; margin: clamp(28px, 4vw, 48px) 0 0; list-style: none; }
+.landing-card { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.landing-card__art { position: relative; flex: none; aspect-ratio: 16 / 9; overflow: clip; border-radius: 10px; background: var(--pt-soft); }
+.landing-card__art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 320ms var(--pt-ease); }
+.landing-card:hover .landing-card__art img { transform: scale(1.045); }
+.landing-card__body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 12px; min-width: 0; }
+.landing-card h2 { font-family: var(--pt-display); font-size: 18px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.landing-card h2 a { color: inherit; text-decoration: none; }
+.landing-card h2 a::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+.landing-card:hover h2 a { text-decoration: underline; text-decoration-thickness: 2px; }
+.game-page .landing-card h2 a:focus-visible { outline: none; }
+.landing-card h2 a:focus-visible::after { outline: 3px solid var(--pt-gold); outline-offset: 4px; }
+.landing-card small { color: var(--pt-muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.landing-card p { color: var(--pt-text); font-size: 14px; line-height: 1.5; margin: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.landing-card__trace { display: flex; align-items: center; gap: 10px; color: var(--pt-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.landing-card__trace .trace { width: 96px; flex: none; }
+.landing-card .play-link { z-index: 1; margin-top: 4px; max-width: 100%; min-height: 44px; border-radius: 9px; background: var(--pt-paper); }
+
+/* The first playable games stand on their genre's colour, two columns wide. */
+.landing-card--lead { grid-column: span 2; grid-row: span 2; background: var(--genre); color: var(--genre-ink); border-radius: 14px; overflow: clip; }
+.landing-card--lead ~ .landing-card--lead { grid-column: 3 / span 2; }
+.landing-card--lead .landing-card__art { flex: 1 1 auto; aspect-ratio: auto; min-height: 220px; border-radius: 0; background: color-mix(in oklch, var(--genre) 80%, black); }
+.landing-card--lead .landing-card__body { gap: 8px; padding: 20px 24px 24px; }
+.landing-card--lead h2 { font-size: clamp(24px, 2.6vw, 36px); font-stretch: 125%; font-weight: 900; letter-spacing: -.035em; line-height: 1.02; }
+.landing-card--lead h2 a::after { border-radius: 14px; }
+.landing-card--lead h2 a:focus-visible::after { outline-color: var(--genre-ink); outline-offset: -6px; }
+.landing-card--lead small, .landing-card--lead p, .landing-card--lead .landing-card__trace { color: inherit; }
+.landing-card--lead small { font-size: 14px; }
+.landing-card--lead p { font-size: 16px; max-width: 60ch; -webkit-line-clamp: 3; }
+.landing-card--lead .trace { color: inherit; }
+.landing-card--lead .trace circle { fill: var(--genre); }
+.landing-card--lead .trace circle:last-of-type { fill: currentColor; }
+.landing-card--lead .play-link { background: var(--genre-ink); color: var(--genre); border-color: transparent; font-size: 15px; padding-inline: 18px; }
+.landing-more { margin: 32px 0 0; color: var(--pt-muted); }
+.landing-more .text-link { min-height: 44px; }
+@media (max-width: 1100px) {
+  .landing-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .landing-card--lead ~ .landing-card--lead { grid-column: span 2; }
+}
+@media (max-width: 700px) {
+  .landing-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .landing-card--lead, .landing-card--lead ~ .landing-card--lead { grid-column: 1 / -1; grid-row: auto; }
+  .landing-card--lead .landing-card__art { flex: none; aspect-ratio: 16 / 9; min-height: 0; }
+  .landing-card--lead .landing-card__body { padding: 16px 16px 18px; }
+  .landing-card:not(.landing-card--lead) h2 { font-size: 16px; }
+  .landing-card:not(.landing-card--lead) p { display: none; }
+  .landing-card:not(.landing-card--lead) .play-link { font-size: 13px; gap: 6px; padding: 8px 10px; }
+}
+@media (max-width: 360px) { .landing-card:not(.landing-card--lead) .play-link .brand-icon, .landing-card:not(.landing-card--lead) .play-link .ui-icon { display: none; } }
+
+/* ── Doors: every genre and platform in its own colour ─────── */
+.landing-doors ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; padding: 0 0 5px; margin: 0; list-style: none; }
+.landing-doors a {
+  --edge: color-mix(in oklch, var(--genre) 62%, black);
+  position: relative; overflow: clip; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 100%; min-height: 104px; padding: 14px 16px;
+  background: var(--genre); color: var(--genre-ink); border-radius: 10px; box-shadow: 0 5px 0 var(--edge); text-decoration: none;
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+}
+.landing-doors a::before { content: ''; position: absolute; inset: 0; --a: color-mix(in oklch, var(--genre) 72%, var(--genre-ink)); --b: color-mix(in oklch, var(--genre) 85%, var(--genre-ink));
+  background: linear-gradient(135deg, transparent calc(100% - 46px), var(--b) 0 calc(100% - 36px), transparent 0 calc(100% - 26px), var(--a) 0 calc(100% - 16px), transparent 0);
+  transform: scaleY(-1); transition: transform 320ms var(--pt-ease); }
+.landing-doors strong, .landing-doors small { position: relative; }
+.landing-doors strong { font: 900 19px/1.05 var(--pt-display); font-stretch: 125%; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.landing-doors small { font-size: 13px; font-weight: 600; }
+.landing-doors a:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--edge); }
+.landing-doors a:hover::before { transform: scaleY(-1) translate(-10px, -10px); }
+.landing-doors a:active { transform: translateY(5px); box-shadow: 0 0 0 var(--edge); }
+@media (max-width: 480px) {
+  .landing-doors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  .landing-doors a { min-height: 88px; padding: 12px; }
+  .landing-doors strong { font-size: 16px; }
+}
+
+/* ── Directory: dense rows ───────────────────────────────── */
+.directory-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 4vw, 56px); padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--pt-line); }
+.directory-list li { position: relative; display: grid; grid-template: "thumb title date" auto "thumb facts date" auto / 80px minmax(0, 1fr) auto; column-gap: 14px; align-content: center; align-items: center; min-height: 66px; padding: 9px 0; border-bottom: 1px solid var(--pt-line); }
+.directory-list li:hover { background: var(--pt-soft); box-shadow: -10px 0 0 var(--pt-soft), 10px 0 0 var(--pt-soft); }
+/* Without a preview the thumbnail is the genre's colour with one stripe. */
+.directory-thumb { grid-area: thumb; display: block; aspect-ratio: 16 / 9; overflow: clip; border-radius: 6px;
+  background: linear-gradient(135deg, transparent 58%, color-mix(in oklch, var(--genre) 70%, var(--genre-ink)) 0 76%, transparent 0) var(--genre); }
+.directory-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.directory-list a { grid-area: title; align-self: end; color: var(--pt-ink); font: 750 16px/1.25 var(--pt-display); font-stretch: 108%; text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.directory-list a::after { content: ''; position: absolute; inset: 0; }
+.directory-list li:hover a { text-decoration: underline; text-decoration-thickness: 2px; }
+.game-page .directory-list a:focus-visible { outline: none; }
+.directory-list a:focus-visible::after { outline: 3px solid var(--pt-gold); outline-offset: 2px; border-radius: 6px; }
+.directory-list small { grid-area: facts; align-self: start; color: var(--pt-muted); font-size: 13px; line-height: 1.4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.directory-list time { grid-area: date; color: var(--pt-muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .directory-list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .directory-list li { grid-template: "thumb title" auto "thumb facts" auto / 64px minmax(0, 1fr); column-gap: 12px; }
+  .directory-list time { display: none; }
+  .directory-list a { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+
+.directory-pagination { margin-top: 32px; }
+.directory-pagination__step { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; color: var(--pt-text); font-weight: 600; }
+.directory-pagination__step .btn { text-decoration: none; min-width: 112px; }
+.directory-pagination__step > :only-child, .directory-pagination__step > span:first-child + .btn { margin-left: auto; }
+.directory-pagination__step > span:first-child { margin-right: auto; }
+.directory-pagination ol { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 20px 0 0; list-style: none; }
+.directory-pagination ol a { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid var(--pt-line); border-radius: 8px; color: var(--pt-ink); font: 700 15px/1 var(--pt-display); font-variant-numeric: tabular-nums; text-decoration: none; }
+.directory-pagination ol a:hover { background: var(--pt-soft); border-color: var(--pt-control-line); }
+.directory-pagination ol [aria-current] { background: var(--pt-ink); border-color: var(--pt-ink); color: var(--pt-bg); }
+@media (max-width: 420px) { .directory-pagination__step .btn { min-width: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-card__art img, .landing-doors a, .landing-doors a::before { transition: none; }
+  .landing-card:hover .landing-card__art img, .landing-doors a:hover, .landing-doors a:hover::before { transform: none; }
+  .landing-doors a:hover::before { transform: scaleY(-1); }
+}
+@media (forced-colors: active) {
+  .landing-doors a, .landing-card--lead, .directory-thumb { border: 1px solid CanvasText; }
+  .directory-pagination ol [aria-current] { border-width: 3px; }
+}
