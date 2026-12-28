@@ -7,9 +7,10 @@ import { validateCatalog } from '../js/collection.js';
 import { escHtml as e } from '../js/utils.js';
 import { gamePageContent, gameDescription, gamePageTitle, gameStructuredData, previewUrl } from '../js/game-page-view.js';
 import { compactCatalog, searchText } from '../js/catalog-compact.js';
-import { landingPages, landingNav, landingContent, landingDescription, landingSchema, atomFeed } from './landing-pages.mjs';
+import { landingPages, landingNav, landingDoors, landingContent, landingDescription, landingSchema, atomFeed } from './landing-pages.mjs';
 import { searchUpdates, submittedUrls, INDEXNOW_KEY } from './search-updates.mjs';
 import { projectPath } from '../js/project-url.js';
+import { label, dateLabel } from '../js/collection.js';
 import { highlightPanels, highlightImageHints } from '../js/highlight-view.js';
 import { collectInsightPages } from '../js/insight-snapshot.js';
 import { buildWeeklyBrief, fetchPreviousInsights } from './weekly-brief.mjs';
@@ -124,6 +125,8 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const feedback=browse.slice(browse.indexOf('    <section class="project-feedback"'),browse.indexOf('\n  </div>\n</dialog>',browse.indexOf('    <section class="project-feedback"'))).replace('class="project-feedback"','id="gameFeedback" class="project-feedback"');
   const footer='<footer class="neo-footer" data-footer-mode="minimal"><p class="neo-footer-note">Playtrace · <a href="/about/">Sources &amp; privacy</a> · <a href="/games/">Game directory</a> · <a href="/admin/">Admin</a></p></footer>';
   const shell=(main,data='')=>`${head.replace('</head>','<link rel="stylesheet" href="/css/game-page.css"></head>')}<body data-page="game"><a class="skip-link" href="#main">Skip to content</a>${header}<main id="main" class="game-page" tabindex="-1">${main}</main>${footer}<div id="app-toast" class="toast" role="status" aria-live="polite"></div>${data}<script type="module" src="/js/usage.js"></script></body></html>`;
+  // Genre, platform and directory pages run edge to edge under their own masthead.
+  const indexShell=main=>shell(main).replace('data-page="game"','data-page="directory"').replace('class="game-page"','class="game-page game-page--index"').replace('</head>','<link rel="stylesheet" href="/css/directory.css"></head>');
   const urls=[{path:'/'},{path:'/browse/'},{path:'/about/'},{path:'/insights/'},{path:'/submit/'}],manifest=[];
   const ordered=[...checked.games].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
   const landings=landingPages(checked),landingFor=new Map(landings.filter(page=>page.genre).map(page=>[page.genre,page]));
@@ -143,16 +146,20 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
     }
   }
   for(const page of landings){
-    const html=metaPage(shell(landingContent(page,landings,checked)).replace('data-page="game"','data-page="directory"'),{title:`${page.title} | Playtrace`,description:landingDescription(page),url:origin+page.route,schema:landingSchema(page)});
+    const html=metaPage(indexShell(landingContent(page,landings,checked)),{title:`${page.title} | Playtrace`,description:landingDescription(page),url:origin+page.route,schema:landingSchema(page)});
     await mkdir(path.join(out,page.route),{recursive:true});await writeFile(path.join(out,page.route,'index.html'),html);urls.push({path:page.route});
   }
   await writeFile(path.join(out,'feed.xml'),atomFeed(ordered.filter(indexable),snapshotAt));
   const pageSize=75,totalPages=Math.ceil(ordered.length/pageSize);
   for(let page=0;page<totalPages;page++){
     const route=page?`/games/page-${page+1}/`:'/games/';
-    const links=ordered.slice(page*pageSize,(page+1)*pageSize).map(game=>`<li><a href="${projectPath(game)}">${e(game.title)}</a><small>${e(makerLabel(game))} · ${e(game.stage)}${game.distribution?` · ${e(game.distribution.label)}`:''}</small></li>`).join('');
-    const nav=Array.from({length:totalPages},(_,i)=>`<a href="${i?`/games/page-${i+1}/`:'/games/'}" ${i===page?'aria-current="page"':''}>${i+1}</a>`).join('');
-    const html=metaPage(shell(`<h1>Community game directory</h1><p>${ordered.length} source-linked projects. <a href="/browse/">Browse with filters ↗</a></p>${page?'':landingNav(landings)}<ol class="directory-list">${links}</ol><nav class="directory-pagination" aria-label="Directory pages">${nav}</nav>`).replace('data-page="game"','data-page="directory"'),{title:`Game directory${page?` · Page ${page+1}`:''} | Playtrace`,description:`${page?`Page ${page+1} of ${totalPages}. `:''}Explore the community’s games, with links to project pages, creators and original source posts.`,url:origin+route});
+    const href=i=>i?`/games/page-${i+1}/`:'/games/';
+    const links=ordered.slice(page*pageSize,(page+1)*pageSize).map((game,index)=>`<li data-genre="${e(game.category)}"><span class="directory-thumb">${previewUrl(game)?`<img src="${e(previewUrl(game))}" alt="" width="96" height="54" ${index<8?'':'loading="lazy" '}decoding="async" referrerpolicy="no-referrer">`:''}</span><a href="${projectPath(game)}">${e(game.title)}</a><small>${e(makerLabel(game))} · ${e(label(game.stage))}${game.distribution?` · ${e(game.distribution.label)}`:''}</small><time datetime="${e(game.updatedAt.slice(0,10))}">${e(dateLabel(game.updatedAt))}</time></li>`).join('');
+    const nav=Array.from({length:totalPages},(_,i)=>`<li><a href="${href(i)}"${i===page?' aria-current="page"':''}>${i+1}</a></li>`).join('');
+    const step=`${page?`<a class="btn" rel="prev" href="${href(page-1)}">Previous</a>`:''}<span>Page ${page+1} of ${totalPages}</span>${page<totalPages-1?`<a class="btn btn--primary" rel="next" href="${href(page+1)}">Next</a>`:''}`;
+    const html=metaPage(indexShell(`<header class="masthead index-masthead" data-tone="night"><div class="masthead__inner"><h1>Community game directory</h1><p>${ordered.length.toLocaleString('en-US')} source-linked projects, newest update first.${page?` Page ${page+1} of ${totalPages}.`:''}</p><p class="index-actions"><a class="btn btn--primary" href="/browse/">Browse with filters</a><a class="btn btn--ghost" href="/shuffle/">Shuffle a game</a></p></div></header>
+      <div class="index-body">${page?'':`<section class="index-section"><h2>By genre and platform</h2>${landingDoors(landings)}</section>`}<section class="index-section"><h2>${page?`Page ${page+1}`:'Latest updates'}</h2><ol class="directory-list" start="${page*pageSize+1}">${links}</ol></section>
+      <nav class="directory-pagination" aria-label="Directory pages"><p class="directory-pagination__step">${step}</p><ol>${nav}</ol></nav></div>`),{title:`Game directory${page?` · Page ${page+1}`:''} | Playtrace`,description:`${page?`Page ${page+1} of ${totalPages}. `:''}Explore the community’s games, with links to project pages, creators and original source posts.`,url:origin+route});
     await mkdir(path.join(out,route),{recursive:true});await writeFile(path.join(out,route,'index.html'),html);urls.push({path:route});
   }
   for(const [file,[title,description]]of Object.entries(metadata)){

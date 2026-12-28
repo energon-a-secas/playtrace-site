@@ -32,13 +32,6 @@
 .game-page-related img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; margin-bottom: 8px; }
 .game-page-related small { display: block; color: var(--pt-muted); }
 .game-page-unavailable { padding: 48px 0; max-width: 60ch; }
-.directory-list { list-style: none; padding: 0; }
-.directory-list li { padding: 16px 0; border-bottom: 1px solid var(--pt-line); }
-.directory-list a { color: var(--pt-ink); font-size: 18px; font-weight: 600; }
-.directory-list small { display: block; color: var(--pt-muted); margin-top: 6px; }
-.directory-pagination { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 28px; }
-.directory-pagination a { padding: 8px 12px; border: 1px solid var(--pt-line); border-radius: 5px; }
-.directory-pagination [aria-current] { background: var(--pt-soft); color: var(--pt-ink); }
 @media (max-width: 700px) {
  .game-page { padding: 20px 16px 40px; }
  .game-page-copy { padding: 20px; }
@@ -51,15 +44,3 @@
  .game-page-description { font-size: 16px; }
  .game-page-related ul { grid-template-columns: minmax(0,1fr); }
 }
-.landing-intro { max-width: 70ch; color: var(--pt-text); font-size: 18px; line-height: 1.6; margin: 12px 0 24px; }
-.landing-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 36px 24px; padding: 0; margin: 28px 0 36px; list-style: none; }
-.landing-list li { min-width: 0; }
-.landing-list img, .landing-blank { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--pt-soft); }
-.landing-list h2 { font-size: 18px; line-height: 1.3; margin: 12px 0 4px; overflow-wrap: anywhere; }
-.landing-list h2 a { color: var(--pt-ink); text-decoration: none; }
-.landing-list h2 a:hover { text-decoration: underline; }
-.landing-list small { color: var(--pt-muted); overflow-wrap: anywhere; }
-.landing-list p { color: var(--pt-text); font-size: 15px; line-height: 1.55; margin: 8px 0 12px; overflow-wrap: anywhere; }
-@media (max-width: 900px) { .landing-list { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media (max-width: 600px) { .landing-list { grid-template-columns: minmax(0,1fr); } }
-.game-page > .landing-nav { margin-block: 24px; }
