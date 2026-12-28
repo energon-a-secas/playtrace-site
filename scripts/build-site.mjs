@@ -3,7 +3,8 @@ import { readFile, writeFile, appendFile, mkdir, rm, cp, readdir } from 'node:fs
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
-import { validateCatalog } from '../js/collection.js';
+import { validateCatalog, categoryLabel } from '../js/collection.js';
+import { titleCard } from '../js/title-card.js';
 import { escHtml as e } from '../js/utils.js';
 import { gamePageContent, gameDescription, gamePageTitle, gameStructuredData, previewUrl } from '../js/game-page-view.js';
 import { compactCatalog, searchText } from '../js/catalog-compact.js';
@@ -132,8 +133,9 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const ordered=[...checked.games].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
   const landings=landingPages(checked),landingFor=new Map(landings.filter(page=>page.genre).map(page=>[page.genre,page]));
   for(const game of ordered){
-    const route=projectPath(game),related=ordered.filter(other=>other.id!==game.id&&(other.author.name===game.author.name||(game.category!=='other'&&other.category===game.category))).slice(0,3);
-    const relatedHtml=related.length?`<section class="game-page-related"><h2>Keep exploring</h2><ul>${related.map(other=>`<li><a href="${projectPath(other)}">${previewUrl(other)?`<img src="${e(previewUrl(other))}" alt="" width="480" height="270" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<strong>${e(other.title)}</strong><small>u/${e(other.author.name)}</small></a></li>`).join('')}</ul>${landingFor.has(game.category)?`<p><a class="text-link" href="${landingFor.get(game.category).route}">More ${e(landingFor.get(game.category).title)}</a></p>`:''}</section>`:'';
+    const route=projectPath(game),others=ordered.filter(other=>other.id!==game.id),byMaker=others.filter(other=>other.author.name===game.author.name);
+    const related=[...byMaker,...others.filter(other=>game.category!=='other'&&other.category===game.category&&!byMaker.includes(other))].slice(0,3);
+    const relatedHtml=`<section class="game-page-related" aria-labelledby="gameRelatedTitle"><h2 id="gameRelatedTitle">Keep exploring</h2><ul>${related.map(other=>`<li><a href="${projectPath(other)}"><span class="game-page-related__art" data-genre="${e(other.category)}">${previewUrl(other)?`<img src="${e(previewUrl(other))}" alt="" width="480" height="270" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:titleCard(other)}</span><strong>${e(other.title)}</strong><small>${byMaker.includes(other)?`Also by ${e(makerLabel(other))}`:`${e(categoryLabel(other.category,checked))} · ${e(makerLabel(other))}`}</small></a></li>`).join('')}<li><a class="game-page-related__shuffle" href="/shuffle/"><span class="game-page-related__art" aria-hidden="true"></span><strong>Shuffle</strong><small>Open a game at random</small></a></li></ul>${landingFor.has(game.category)?`<p><a class="text-link" href="${landingFor.get(game.category).route}">More ${e(landingFor.get(game.category).title)}</a></p>`:''}</section>`;
     const html=metaPage(shell(`<p id="gameFreshness" class="field__hint" role="status"></p><div id="gameContent">${gamePageContent(game,checked)}</div>${relatedHtml}${feedback}`,
       `<script type="application/json" id="gameData">${jsonScript({...checked,games:[game],snapshotAt})}</script><script type="module" src="/js/game-page.js"></script>`),
       {title:gamePageTitle(game,checked),description:gameDescription(game),url:origin+route,image:previewUrl(game)||undefined,schema:gameStructuredData(game,checked),noindex:!indexable(game)});
