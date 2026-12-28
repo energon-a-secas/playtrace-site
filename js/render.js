@@ -165,10 +165,35 @@ function renderOverview() {
 
 }
 
+// The banner keeps a title card under the picture, so a preview that fails to
+// load leaves lettering behind instead of an empty box.
+function bannerArt(game) {
+  const url = game.preview.posterUrl || (game.preview.kind === 'image' ? game.preview.url : null);
+  return `<div class="game-image${url ? '' : ' game-image--missing'}" data-preview-kind="${e(game.preview.kind)}">${titleCard(game)}${url ? `<img src="${e(url)}" alt="${e(game.preview.alt || game.title)}" width="1280" height="560" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : ''}</div>`;
+}
+
+// Long histories open on the latest posts and the first one; the posts in
+// between wait behind one button. An excerpt past this length folds.
+const TRACE_HEAD = 4, EXCERPT_FOLD = 320;
+function tracePost(post, { latest, first, hidden }) {
+  const mark = latest ? 'Latest' : first ? 'First post' : '';
+  const long = post.excerpt.length > EXCERPT_FOLD;
+  return `<li class="timeline__post"${latest ? ' data-latest' : ''}${first ? ' data-first' : ''}${hidden ? ' hidden' : ''}><div class="timeline__date"><time datetime="${e(post.createdAt)}">${e(dateLabel(post.createdAt))}</time><span>${e(label(post.kind))}</span>${mark ? `<strong>${mark}</strong>` : ''}</div><div class="timeline__entry"><h4>${sourceLink(post.url, post.title)}</h4>${post.excerpt ? `<p${long ? ' data-folded' : ''}>${e(post.excerpt)}</p>${long ? `<button type="button" class="text-button timeline__unfold" data-unfold-excerpt aria-expanded="false">Show the whole excerpt</button>` : ''}` : ''}</div></li>`;
+}
+
 // The two parts of an open project that arrive after its browse entry.
 export function renderSourceText(game) {
   $('itemDialogDescription').textContent = game.summary;
-  $('gameTimeline').innerHTML = game.posts.map(post => `<li><div class="timeline__date"><time datetime="${e(post.createdAt)}">${e(dateLabel(post.createdAt))}</time><span>${e(label(post.kind))}</span></div><h4>${sourceLink(post.url, post.title)}</h4><p>${e(post.excerpt)}</p></li>`).join('');
+  const list = $('gameTimeline'), posts = game.posts;
+  const times = posts.map(post => Date.parse(post.createdAt));
+  const newest = times.indexOf(Math.max(...times)), oldest = times.lastIndexOf(Math.min(...times));
+  // The record lists posts newest first; fold only when that holds.
+  const folded = list.dataset.unfolded !== game.id && posts.length > TRACE_HEAD + 3 && newest === 0 && oldest === posts.length - 1;
+  const between = posts.length - TRACE_HEAD - 1;
+  list.innerHTML = posts.map((post, index) => {
+    const item = tracePost(post, { latest: posts.length > 1 && index === newest, first: posts.length > 1 && index === oldest, hidden: folded && index >= TRACE_HEAD && index < posts.length - 1 });
+    return folded && index === TRACE_HEAD ? `<li class="timeline__gap"><button type="button" class="btn btn--sm" data-unfold-history>Show ${between} posts in between</button></li>${item}` : item;
+  }).join('');
 }
 
 export function renderDetail(game) {
@@ -178,8 +203,8 @@ export function renderDetail(game) {
   $('itemDialogHeadline').hidden = !sourceHeadline(game);
   $('projectRepository').hidden = !game.repositoryUrl;
   if (game.repositoryUrl) $('projectRepository').href = game.repositoryUrl; else $('projectRepository').removeAttribute('href');
-  $('itemDialogMedia').innerHTML = image(game);
-  $('itemDialogCategory').textContent = `${genre(game.category)} · ${label(game.stage)}${game.reviewStatus === 'source-described' ? ' · Source-described' : ''}`;
+  $('itemDialogMedia').innerHTML = bannerArt(game);
+  $('itemDialogCategory').innerHTML = `<span class="project-kind__genre" data-genre="${e(game.category)}">${e(genre(game.category))}</span><span>${e(label(game.stage))}</span>${game.reviewStatus === 'source-described' ? '<span>Source-described</span>' : ''}`;
   $('itemDialogAuthor').innerHTML = `Shared by <button class="text-button" type="button" data-author="${e(game.author.name)}">${e(makerLabel(game))}</button>`;
   $('itemDialogDescription').hidden = Boolean(sourceHeadline(game)) && sourceOnlySummary(game);
   $('itemDialogFacts').innerHTML = `<div><dt>First shared</dt><dd>${e(dateLabel(game.firstSeenAt))}</dd></div><div><dt>Latest update</dt><dd>${e(dateLabel(game.updatedAt))}</dd></div>${game.distribution ? `<div><dt>Project platform</dt><dd>${sourceLink(game.distribution.url, game.distribution.label)}</dd></div>` : ''}${game.platforms.length ? `<div><dt>Runs on</dt><dd>${e(game.platforms.join(', '))}</dd></div>` : ''}`;
@@ -196,6 +221,11 @@ export function renderDetail(game) {
   renderSourceText(game);
   $('itemDialogSource').textContent = `${game.preview.storage === 'r2' ? 'Preview stored with permission recorded.' : 'Preview hosted at its original source.'} Listing does not imply creator verification or an offer for sale.`;
   $('timelineCount').textContent = `${game.posts.length} source ${game.posts.length === 1 ? 'post' : 'posts'}`;
+  const trace = traceLine(game, globalThis.innerWidth < 700 ? { width: 320, height: 46 } : { width: 720, height: 58 });
+  const dates = game.posts.map(post => post.createdAt).sort();
+  $('projectTrace').hidden = !trace;
+  // The drawing's own label says the same as the caption beside it.
+  $('projectTrace').innerHTML = trace ? `<p>${[dates[0], dates.at(-1)].map(date => `<time datetime="${e(date)}">${e(dateLabel(date))}</time>`).join(`<span>${trace.match(/aria-label="([^"]*)"/)[1]}</span>`)}</p><div aria-hidden="true">${trace}</div>` : '';
   renderAccount();
 }
 

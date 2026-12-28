@@ -219,9 +219,16 @@
 
 <dialog class="dialog game-dialog" id="itemDialog" aria-labelledby="itemDialogTitle" aria-describedby="itemDialogDescription">
   <div class="dialog__header project-banner-controls">
-    <span class="eyebrow">PROJECT NOTES</span>
     <button type="button" class="project-close" data-dialog-close autofocus aria-label="Close project details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
+  <nav class="project-console" aria-label="Play and step through projects">
+    <div class="project-step">
+      <button type="button" class="project-step__button" id="projectPrevious" aria-label="Previous project" aria-keyshortcuts="ArrowLeft" title="Previous project (left arrow key)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><span aria-hidden="true">Previous</span></button>
+      <p id="projectPosition" class="project-step__position"></p>
+      <button type="button" class="project-step__button" id="projectNext" aria-label="Next project" aria-keyshortcuts="ArrowRight" title="Next project (right arrow key)" disabled><span aria-hidden="true">Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+    </div>
+    <div id="itemDialogLinks" class="project-play"></div>
+  </nav>
   <div id="itemDialogMedia" class="project-banner"></div>
   <div class="project-admin-actions"><button id="editProject" class="btn btn--secondary" type="button" hidden>Edit project</button><button id="editThumbnail" class="thumbnail-edit btn btn--secondary" type="button" hidden>Edit image</button></div>
   <section id="inlineProjectEditor" class="inline-project-editor" aria-labelledby="inlineEditorTitle" hidden>
@@ -255,11 +262,16 @@
     <form id="quickImageForm" class="stack"><label for="quickImageFile">Upload an image</label><input id="quickImageFile" type="file" accept="image/png,image/jpeg,image/webp"><label for="quickImageUrl">Or use a Reddit, Steam or itch.io image URL</label><input id="quickImageUrl" class="input" type="url" maxlength="2048"><label for="quickImageAlt">Image description</label><input id="quickImageAlt" class="input" maxlength="300" required><label><input id="quickImagePermission" type="checkbox" checked>I have permission to use this upload.</label><div class="admin-inline"><button class="btn btn--primary" type="submit">Save thumbnail</button><button class="text-button" id="cancelQuickImage" type="button">Cancel</button><a id="fullImageEditor" class="text-link" href="/admin/">Full editor ↗</a></div></form><p id="quickImageMessage" role="status"></p>
   </section>
   <div class="dialog__body">
-    <div class="project-toolbar">
-      <div class="project-labels">
-        <p id="itemDialogCategory" class="eyebrow"></p>
-        <ul id="itemDialogTags" class="tag-list" aria-label="Tags"></ul>
+    <div class="project-heading">
+      <div class="project-heading__text">
+        <p id="itemDialogCategory" class="project-kind"></p>
+        <h2 id="itemDialogTitle">Project details</h2>
+        <p id="itemDialogHeadline" class="project-headline" hidden></p>
+        <p id="itemDialogAuthor" class="dialog__author"></p>
       </div>
+      <div id="ratingControl" class="rating-control" aria-label="Community rating"></div>
+    </div>
+    <div class="project-toolbar">
       <nav class="project-utilities" aria-label="Project shortcuts">
         <button type="button" class="project-icon favorite-star" id="followGame" aria-label="Save to favorites" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span class="project-icon__label" aria-hidden="true">Favorite</span></button>
         <a id="projectSource" class="project-icon" target="_blank" rel="noopener noreferrer" aria-label="Original post (opens in a new tab)">
@@ -283,14 +295,7 @@
           <span class="project-icon__label" aria-hidden="true">Request a change</span>
         </button>
       </nav>
-    </div>
-    <div class="project-heading">
-      <div class="project-heading__text">
-        <h2 id="itemDialogTitle">Project details</h2>
-        <p id="itemDialogHeadline" class="project-headline" hidden></p>
-        <p id="itemDialogAuthor" class="dialog__author"></p>
-      </div>
-      <aside class="project-actions" aria-label="Game links and rating"><div id="itemDialogLinks"></div><div id="ratingControl" class="rating-control" aria-label="Community rating"></div></aside>
+      <ul id="itemDialogTags" class="tag-list" aria-label="Tags"></ul>
     </div>
     <div id="itemDialogStore"></div>
     <p id="itemDialogDescription" class="project-description"></p>
@@ -302,19 +307,20 @@
         <label for="changeBody">Tell us what to change</label><textarea id="changeBody" class="input" rows="3" minlength="12" maxlength="1500" required></textarea>
         <label for="changeUrl">Suggested image or source link <span class="field-optional">(optional)</span></label><input id="changeUrl" class="input" type="url" maxlength="2048" placeholder="https://…">
         <div><button type="submit" class="btn btn--primary" id="sendChangeRequest">Send request</button></div>
-      </form><p id="changeRequestMessage" role="status"></p>
+      </form><p id="changeRequestMessage" class="action-message" role="status"></p>
     </section>
     <section id="projectMedia" class="project-media" aria-label="More from the maker" hidden></section>
     <dl id="itemDialogFacts" class="project-facts"></dl>
     <div id="projectLinkChecks"></div>
     <details class="project-history" open>
       <summary><span>Project history</span><span id="timelineCount"></span></summary>
+      <div id="projectTrace" class="project-trace" hidden></div>
       <div class="history-tabs" role="tablist" aria-label="Project history views"><button type="button" role="tab" id="historyUpdatesTab" aria-controls="historyUpdatesPanel" aria-selected="true">Updates</button><button type="button" role="tab" id="historyReferencesTab" aria-controls="historyReferencesPanel" aria-selected="false" tabindex="-1">Shared links</button></div><div id="historyUpdatesPanel" role="tabpanel" aria-labelledby="historyUpdatesTab"><ol id="gameTimeline" class="timeline"></ol></div><div id="historyReferencesPanel" role="tabpanel" aria-labelledby="historyReferencesTab" hidden><div id="projectReferences" class="reference-list"></div></div>
       <div id="itemDialogSource" class="project-source"></div>
     </details>
     <div id="publishedReview" class="published-review" hidden></div>
     <section class="project-feedback" aria-labelledby="feedbackTitle">
-      <div class="feedback-heading"><div><p class="eyebrow">HELP THE NEXT VERSION</p><h3 id="feedbackTitle">Player feedback</h3></div><span id="feedbackCount"></span></div>
+      <div class="feedback-heading"><h3 id="feedbackTitle">Player feedback</h3><span id="feedbackCount"></span></div>
       <div class="feedback-layout">
         <section class="feedback-compose" aria-labelledby="feedbackFormTitle">
           <h4 id="feedbackFormTitle">A quick first impression</h4><a id="projectResearch" class="text-link" href="/feedback/">Submit feedback</a>

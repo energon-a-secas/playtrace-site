@@ -12,38 +12,14 @@
 .game-image--missing .image-fallback { display: flex; }
 .game-image--missing img { display: none; }
 .provenance { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--text-secondary); margin: var(--space-4) 0 var(--space-2); }
-dialog.game-dialog { width: min(960px, calc(100% - 32px)); }
-.game-dialog .dialog__header { position: sticky; top: 0; z-index: 2; background: var(--bg); }
-#itemDialogMedia .game-image { aspect-ratio: 21 / 8; }
-.game-dialog .dialog__body > h2 { font-size: 2rem; line-height: 1.2; letter-spacing: -.035em; margin: var(--space-2) 0; }
-.dialog__author { color: var(--text-muted); font-size: var(--text-sm); }
 #itemDialogDescription { max-width: 70ch; color: var(--text-secondary); line-height: 1.65; margin-top: var(--space-4); }
-.project-facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); margin: var(--space-6) 0; }
-.project-facts dt { color: var(--text-muted); font-size: var(--text-xs); }
-.project-facts dd { color: var(--text-secondary); font-size: var(--text-sm); }
-.tag-list { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; }
-.tag-list li { font-size: var(--text-xs); color: var(--text-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); }
 .game-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .85fr); gap: var(--space-8); margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--border); }
 .game-detail h3 { font-size: var(--text-lg); font-weight: 600; line-height: 1.4; }
-.timeline { list-style: none; margin-top: var(--space-6); }
-.timeline li { position: relative; padding: 0 0 var(--space-6) var(--space-4); margin-left: 3px; border-left: 1px solid var(--border-strong); }
-.timeline li::before { content: ''; position: absolute; top: 6px; left: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--text-secondary); }
-.timeline__date { display: flex; flex-wrap: wrap; gap: var(--space-2); color: var(--text-muted); font-size: var(--text-xs); }
-.timeline h4 { font-size: var(--text-sm); line-height: 1.5; margin-top: var(--space-2); }
-.timeline h4 a { color: var(--text-primary); }
-.timeline p { color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.6; margin-top: var(--space-2); }
 .game-detail__actions > .field__hint { margin-top: var(--space-2); text-align: center; }
-.price-section { margin-top: var(--space-6); border-top: 1px solid var(--border); padding-top: var(--space-6); }
-.price-section h3 { margin: var(--space-2) 0; }
 .game-detail__actions .field__hint { font-size: var(--text-xs); line-height: 1.6; }
 #priceForm { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
 #priceForm > label { font-size: var(--text-sm); }
-.price-input { display: flex; align-items: center; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
-.price-input span { padding-left: var(--space-3); color: var(--text-muted); }
-.price-input input { min-width: 0; width: 100%; padding: var(--space-3); background: none; border: 0; color: var(--text-primary); font: inherit; }
-.price-input:has([aria-invalid="true"]) { border-color: var(--danger); }
 #priceChallenge { max-width: 100%; }
-.action-message { font-size: var(--text-sm); line-height: 1.5; color: var(--text-secondary); margin-top: var(--space-3); }
 #accountAvailability { margin-top: var(--space-2); }
 .signals-section { padding-top: var(--space-6); margin-top: var(--space-6); border-top: 1px solid var(--border); }
 #priceSignals { font-size: var(--text-xs); line-height: 1.6; color: var(--text-muted); margin-top: var(--space-3); }
@@ -52,10 +28,6 @@ dialog.game-dialog { width: min(960px, calc(100% - 32px)); }
 .histogram { display: grid; gap: var(--space-2); list-style: none; margin: var(--space-4) 0; }
 .histogram li { display: grid; grid-template-columns: 95px 1fr 24px; gap: var(--space-2); align-items: center; }
 .histogram meter { width: 100%; height: 12px; accent-color: var(--accent); }
-.project-source { color: var(--text-muted); font-size: var(--text-xs); margin-top: var(--space-6); }
-#infoDialog .dialog__body h3 { font-size: var(--text-lg); margin-bottom: var(--space-2); }
-#infoDialog .dialog__body p { color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.7; }
-#infoDialog a { color: var(--text-secondary); }
 #sourceDetails, #privacyMessage, #deleteConfirm { margin-top: var(--space-3); }
 #deleteMyData { margin-top: var(--space-3); }
 .empty-icon { color: var(--text-muted); margin-bottom: var(--space-3); }

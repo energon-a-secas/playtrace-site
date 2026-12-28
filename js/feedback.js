@@ -8,10 +8,16 @@ import { bindExpectations, loadExpectations, clearExpectations } from './expecta
 
 let session = 0, readNumber = 0, controller;
 const empty = () => ({ gameId: '', entries: [], count: 0, prices: null, nextCursor: null, mine: null,
-  moderated: false, loading: false, busy: false, loaded: false, error: '', ownError: false, dirty: false, message: '' });
+  moderated: false, loading: false, busy: false, loaded: false, error: '', ownError: false, dirty: false, message: '', saved: false });
 let feedback = empty();
 
 export const editKey = guestEditKey;
+// Says so in the form, and returns true, while it holds changes that have not been shared.
+export function keepDraft() {
+  if (!feedback.dirty) return false;
+  feedback.message = 'Your feedback is not shared yet. Share it, or close this project to discard it.'; feedback.saved = false; renderFeedback();
+  return true;
+}
 function validEntry(value) {
   return value && /^[a-f0-9-]{36}$/.test(value.id) && typeof value.displayName === 'string' && value.displayName.length <= 40
     && (value.choices === undefined || validChoices(value.choices))
@@ -88,6 +94,7 @@ export function renderFeedback() {
   $('feedbackRemove').hidden = !feedback.mine;
   $('feedbackRemove').disabled = disabled;
   $('feedbackMessage').textContent = feedback.message;
+  $('feedbackMessage').dataset.tone = !feedback.message ? '' : feedback.saved ? 'saved' : 'error';
   $('feedbackAvailability').textContent = feedback.moderated ? 'This contribution was removed. You can use the correction link if you think this was a mistake.'
     : !available ? 'Guest feedback is temporarily unavailable. You can still explore the project.'
       : feedback.ownError ? 'Your previous contribution could not be loaded. Retry before editing it.'
@@ -99,7 +106,7 @@ export function renderFeedback() {
   $('feedbackChoiceSummary').innerHTML = feedbackQuestions.map(question => {
     const options = question.options.map(option => ({ ...option, count: choices.find(item => item.id === option.id)?.count || 0 }))
       .filter(option => option.count).sort((a,b) => b.count - a.count);
-    return options.length ? `<div class="feedback-pulse"><h4>${question.id === 'highlights' ? 'Catching people’s eye' : 'Ideas for the next version'}</h4>${options.map(option => `<p><span>${e(option.label)}</span><strong>${option.count}</strong><span class="feedback-pulse__track" aria-hidden="true"><span style="width:${Math.round(option.count / feedback.count * 100)}%"></span></span></p>`).join('')}</div>` : '';
+    return options.length ? `<div class="feedback-pulse" data-tone="${question.id === 'highlights' ? 'amber' : 'teal'}"><h4>${question.id === 'highlights' ? 'Catching people’s eye' : 'Ideas for the next version'}</h4>${options.map(option => `<p><span>${e(option.label)}</span><strong>${option.count}</strong><span class="feedback-pulse__track" aria-hidden="true"><span style="width:${Math.round(option.count / feedback.count * 100)}%"></span></span></p>`).join('')}</div>` : '';
   }).join('');
   $('idealPriceSummary').innerHTML = prices?.count ? `<p><strong>${e(money(prices.medianCents))}</strong> median ideal price <span>from ${prices.count} public ${prices.count === 1 ? 'contribution' : 'contributions'}</span></p><p class="field__hint">A suggestion for the maker. Their pricing is always their choice.</p>`
     : '<p class="field__hint">Ideal price suggestions will appear here when someone shares one.</p>';
@@ -153,10 +160,11 @@ export async function saveFeedback() {
   const choices = feedbackOptions.filter(option => $(`feedbackChoice-${option.id}`).checked).map(option => option.id);
   $('feedbackPrice').setAttribute('aria-invalid', String(Boolean(priceText && amount === null)));
   $('feedbackBody').setAttribute('aria-invalid', String(body.length < 8 && amount === null && !choices.length));
+  feedback.saved = false;
   if (priceText && amount === null) { feedback.message = 'Enter an ideal price from $0 to $100, or leave it blank.'; renderFeedback(); $('feedbackExtras').open = true; $('feedbackPrice').focus(); return; }
   if (body.length < 8 && amount === null && !choices.length) { feedback.message = 'Pick a quick answer, write a note of at least 8 characters, or add an ideal price.'; renderFeedback(); $('feedbackChoice-idea').focus(); return; }
   const gameId = feedback.gameId, current = session;
-  readNumber++; controller?.abort(); feedback.busy = true; feedback.message = ''; renderFeedback();
+  readNumber++; controller?.abort(); feedback.busy = true; feedback.message = ''; feedback.saved = false; renderFeedback();
   try {
     const result = await request(`/games/${gameId}/feedback`, { method: 'PUT', feedbackKey: editKey(true),
       body: { displayName: $('feedbackName').value.trim(), body, idealPriceCents: amount, choices,
@@ -164,7 +172,7 @@ export async function saveFeedback() {
     if (current !== session) return;
     if (result.gameId !== gameId || !validEntry(result.feedback)) throw new Error('Your saved feedback could not be read. Please refresh before trying again.');
     feedback.mine = result.feedback; feedback.dirty = false; feedback.busy = false;
-    feedback.message = 'Your feedback is public. Thanks for helping this project grow.';
+    feedback.message = 'Your feedback is public. Thanks for helping this project grow.'; feedback.saved = true;
     globalThis.document?.dispatchEvent?.(new CustomEvent('feedback-saved',{detail:{gameId}}));
     fillOwn(); renderFeedback(); await loadFeedback(gameId);
   } catch (error) { if (current === session) feedback.message = error.message; }
@@ -173,11 +181,11 @@ export async function saveFeedback() {
 export async function removeFeedback() {
   if (!feedback.mine || feedback.busy || feedback.loading) return;
   const gameId = feedback.gameId, current = session;
-  readNumber++; controller?.abort(); feedback.busy = true; renderFeedback();
+  readNumber++; controller?.abort(); feedback.busy = true; feedback.saved = false; renderFeedback();
   try {
     await request(`/games/${gameId}/feedback`, { method: 'DELETE', feedbackKey: editKey() });
     if (current !== session) return;
-    feedback.mine = null; feedback.dirty = false; feedback.busy = false; feedback.message = 'Your contribution has been removed.';
+    feedback.mine = null; feedback.dirty = false; feedback.busy = false; feedback.message = 'Your contribution has been removed.'; feedback.saved = true;
     fillOwn(); await loadFeedback(gameId); $('feedbackBody').focus();
     document.dispatchEvent(new CustomEvent('feedback-removed',{detail:{gameId}}));
   } catch (error) { if (current === session) feedback.message = error.message; }
@@ -185,8 +193,8 @@ export async function removeFeedback() {
 }
 export function bindFeedback() {
   bindExpectations($('expectationFollowup'));
-  $('feedbackExperience').innerHTML = `<fieldset class="feedback-question"><legend>Your perspective <span class="field-optional">(optional)</span></legend><div class="feedback-chips">${Object.entries(feedbackExperiences).map(([id,label])=>`<label class="feedback-chip"><input type="radio" name="experience" id="feedbackExperience-${id}" value="${id}" ${id==='unspecified'?'checked':''}><span>${e(id==='unspecified'?'Skip':label)}</span></label>`).join('')}</div></fieldset>`;
-  $('feedbackQuestions').innerHTML = feedbackQuestions.map((question, index) => `<fieldset class="feedback-question"><legend><span aria-hidden="true">0${index+1}</span> ${e(question.title)}</legend><div class="feedback-chips">${question.options.map(option => `<label class="feedback-chip"><input type="checkbox" id="feedbackChoice-${option.id}" name="choices" value="${option.id}"><span><span class="feedback-chip__check" aria-hidden="true">+</span>${e(option.label)}</span></label>`).join('')}</div></fieldset>`).join('');
+  $('feedbackExperience').innerHTML = `<fieldset class="feedback-question" data-tone="rose"><legend>Your perspective <span class="field-optional">(optional)</span></legend><div class="feedback-chips">${Object.entries(feedbackExperiences).map(([id,label])=>`<label class="feedback-chip"><input type="radio" name="experience" id="feedbackExperience-${id}" value="${id}" ${id==='unspecified'?'checked':''}><span>${e(id==='unspecified'?'Skip':label)}</span></label>`).join('')}</div></fieldset>`;
+  $('feedbackQuestions').innerHTML = feedbackQuestions.map(question => `<fieldset class="feedback-question" data-tone="${question.id === 'highlights' ? 'amber' : 'teal'}"><legend>${e(question.title)}</legend><div class="feedback-chips">${question.options.map(option => `<label class="feedback-chip"><input type="checkbox" id="feedbackChoice-${option.id}" name="choices" value="${option.id}"><span><span class="feedback-chip__check" aria-hidden="true"></span>${e(option.label)}</span></label>`).join('')}</div></fieldset>`).join('');
   $('feedbackForm').addEventListener('submit', event => { event.preventDefault(); saveFeedback(); });
   $('feedbackForm').addEventListener('input', () => { feedback.dirty = true; });
   $('feedbackRemove').addEventListener('click', removeFeedback);

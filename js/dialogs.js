@@ -8,6 +8,9 @@ export function openDialog(dialog, opener = document.activeElement) {
   dialog.scrollTop = 0;
 }
 
+/** After the dialog moves on to another item, closing returns focus there. */
+export function setOpener(dialog, opener) { if (dialog.open) openers.set(dialog, opener); }
+
 /** Bind once. Keep a visible close button for touch users. */
 export function bindDialog(dialog, fallback) {
   dialog.addEventListener('click', (event) => {

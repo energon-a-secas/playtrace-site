@@ -42,28 +42,6 @@
 .favorite-star[aria-pressed="true"] svg { fill: var(--pt-amber); }
 .platform-badge { gap: 6px; align-items: center; }
 .platform-badge .brand-icon, .platform-badge .ui-icon { width: 14px; height: 14px; flex-basis: 14px; }
-.thumbnail-edit { position: absolute; top: 90px; right: 24px; z-index: 4; }
-.quick-image-panel { margin: 24px; padding: 24px; background: var(--pt-soft); border: 1px solid var(--pt-line); border-radius: 10px; }
-.history-tabs { display: flex; gap: 8px; margin: 20px 0; border-bottom: 1px solid var(--pt-line); }
-.history-tabs button { padding: 10px 16px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--pt-muted); cursor: pointer; }
-.history-tabs button[aria-selected="true"] { color: var(--pt-ink); border-bottom-color: var(--pt-gold); }
-.reference-list { display: grid; gap: 12px; }
-.reference-link { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--pt-line); border-radius: 8px; color: var(--pt-text); text-decoration: none; }
-.reference-link:hover { border-color: var(--pt-gold); }
-.reference-link img { width: 88px; height: 60px; object-fit: cover; border-radius: 4px; }
-.reference-link strong { display: block; color: var(--pt-ink); }
-.reference-link small { color: var(--pt-muted); overflow-wrap: anywhere; }
-.rating-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 8px; padding: 0; }
-.rating-stars { display: flex; gap: 2px; border: 0; padding: 0; margin: 0; }
-.rating-stars button { display: grid; place-items: center; width: 36px; height: 36px; background: transparent; border: 0; color: var(--pt-muted); cursor: pointer; border-radius: 5px; }
-.rating-stars button[aria-checked="true"], .rating-stars button.is-filled { color: var(--pt-gold); }
-.rating-stars button.is-filled svg { fill: var(--pt-amber); }
-.rating-stars button:hover { background: var(--pt-amber-soft); }
-.rating-control p { margin: 4px 0; font-size: 13px; color: var(--pt-muted); }
-.rating-control p:empty { display: none; }
-.rating-control [role="status"] { flex-basis: 100%; text-align: end; }
-.rating-average { color: var(--pt-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.rating-average span { color: var(--pt-muted); }
 .inline-moderation { margin-top: 24px; border-top: 1px solid var(--pt-line); padding-top: 16px; }
 .inline-moderation summary { cursor: pointer; font-weight: 600; }
 .inline-source-posts { list-style: none; padding: 0; }
@@ -72,10 +50,6 @@
 .inline-source-posts small { color: var(--pt-muted); }
 .inline-removal-confirm { margin-top: 16px; padding: 16px; border: 1px solid var(--pt-control-line); border-radius: 8px; }
 .inline-removal-confirm .admin-inline { margin-top: 16px; }
-@media (max-width: 700px) {
-  .project-actions .rating-control { justify-content: flex-start; }
-  .project-actions .rating-control [role="status"] { text-align: start; }
-}
 @media (prefers-color-scheme: dark) {
   .brand-action[data-brand="reddit"] { --brand-color: oklch(.77 .14 35); }
   .brand-action[data-brand="steam"] { --brand-color: oklch(.78 .1 242); }
@@ -94,8 +68,6 @@
   .home-copy h2 { font-size: 36px; }
   .home-feature { min-height: 310px; }
   .home-feature-copy { inset: auto 22px 22px; }
-  .quick-image-panel { padding: 16px; margin: 16px; }
-  .thumbnail-edit { top: 70px; right: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .play-link::after { display: none; } }
 .research-page { max-width: 880px; }
@@ -178,7 +150,6 @@
 
 .quiz-question { animation: question-enter 200ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .quiz-question { animation: none; } }
-.project-banner .image-fallback { color: var(--pt-night-text); }
 .link-health-note { font-size: 12px; color: var(--pt-gold); }
 
 /* A calm weekly front page, with all five picks visible and no carousel. */
@@ -227,9 +198,6 @@
 .inline-editor-fields .admin-inline { flex-wrap: wrap; }
 .inline-project-editor [role="status"] { font-size: 14px; margin-top: 16px; }
 .inline-project-editor .field__hint { font-size: 13px; }
-.project-admin-actions { position: absolute; right: 24px; top: 80px; display: flex; gap: 8px; z-index: 4; }
-.project-admin-actions .thumbnail-edit { position: static; }
-.project-admin-actions:has(> [hidden]):not(:has(> :not([hidden]))) { display: none; }
 @media (max-width: 900px) {
   .home-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
   .home-copy h2 { font-size: 38px; }
@@ -246,8 +214,6 @@
   .collection-footer > span { width: 100%; }
   .inline-project-editor { padding: 16px; margin: 16px; }
   .inline-editor-fields { grid-template-columns: 1fr; }
-  .project-admin-actions { top: 66px; right: 16px; }
-  .project-admin-actions .btn { font-size: 12px; padding: 8px 10px; min-height: 38px; }
 }
 
 .research-intro { max-width: 66ch; }
