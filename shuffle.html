@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" data-season="off">
+<head>
+  <meta charset="UTF-8">
+  <!-- Strict CSP. An inline script runs only if its sha256 is listed: the one hash is the theme
+       guard further down, so editing that script means re-hashing it (smoke check 29 reports a
+       mismatch). Inline on*="" handlers never run; attach listeners from a script file. Add a
+       source only when the page loads from it, as an exact host or a pinned path, never a whole
+       package CDN: a Convex deployment adds its https and wss URLs to connect-src, and sign-in
+       adds the CSP table in packages/neorgon-ui/auth/README.md. frame-ancestors, report-uri and
+       sandbox are ignored in a meta tag, so they are left out. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-na6phygP/tfoCIp4oBeQgGJJpQsZob/udrLum+20QTI=' https://gc.zgo.at https://static.cloudflareinsights.com https://clerk.neorgon.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.neorgon.org/v1.0.0/; img-src 'self' data: https://img.itch.zone https://demos.tahazsh.com https://playtrace-api.neorgon.workers.dev https://neorgon.goatcounter.com https://img.clerk.com https://preview.redd.it https://cf.preview.redd.it https://external-preview.redd.it https://i.redd.it https://b.thumbs.redditmedia.com https://a.thumbs.redditmedia.com https://shared.akamai.steamstatic.com https://shared.fastly.steamstatic.com https://cdn.akamai.steamstatic.com https://cdn.cloudflare.steamstatic.com; font-src 'self'; connect-src 'self' https://playtrace-api.neorgon.workers.dev https://neorgon.goatcounter.com https://cloudflareinsights.com https://clerk.neorgon.com https://challenges.cloudflare.com; manifest-src 'self'; frame-src https://challenges.cloudflare.com; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Playtrace">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="neo-mark" content="on">
+  <meta name="neo-repo" content="energon-a-secas/playtrace-site">
+  <title>Shuffle: what should I play next? | Playtrace</title>
+  <meta name="description" content="One community game at a time, picked at random from the ones you can open right now. Play it, save it or deal the next.">
+  <meta property="og:title" content="Shuffle: what should I play next? | Playtrace">
+  <meta property="og:description" content="One community game at a time, picked at random from the ones you can open right now. Play it, save it or deal the next.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://playtrace.neorgon.com/shuffle/">
+  <meta property="og:site_name" content="Neorgon">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Shuffle: what should I play next? | Playtrace">
+  <meta name="twitter:description" content="One community game at a time, picked at random from the ones you can open right now. Play it, save it or deal the next.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://playtrace.neorgon.com/shuffle/">
+  <meta property="og:locale" content="en_US">
+  <meta name="theme-color" content="#1a1550">
+  <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:image" content="https://playtrace.neorgon.com/og-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Playtrace: discover games and follow what happens next">
+  <meta name="twitter:image" content="https://playtrace.neorgon.com/og-preview.jpg">
+  <!-- Fleet design tokens: canonical, do not redeclare locally (docs/references/new-project-context.md, Design) -->
+  <link rel="stylesheet" href="https://cdn.neorgon.org/v1.0.0/styles/base.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <!-- template:styles -->
+  <!-- /template:styles -->
+  <!-- Neorgon Header Kit (vendored; ?header=live swaps CSS to CDN). Keep after style.css, the kit owns the header. -->
+  <script>(function(){var m=location.search.match(/[?&]theme=([\w-]+)/)||document.cookie.match(/(?:^|;\s*)neo_theme=([\w-]+)/);if(m&&m[1]!=='default')document.documentElement.dataset.theme=decodeURIComponent(m[1]);})();</script>
+  <link rel="stylesheet" href="/css/neorgon-header.css">
+  <link rel="stylesheet" href="/css/neorgon-themes.css">
+  <link rel="stylesheet" href="https://cdn.neorgon.org/v1.0.0/header/season.css">
+  <script defer src="/js/neorgon-header.js"></script>
+  <!-- Neorgon Footer Kit (vendored). Pins the footer to the viewport floor on short
+       pages and builds the meta bar + back-to-top. See packages/neorgon-ui/footer/README.md.
+       Optional stamps: <meta name="neo-repo"|"neo-version"|"neo-updated"> -->
+  <link rel="stylesheet" href="/css/neorgon-footer.css">
+  <script defer src="/js/neorgon-footer.js"></script>
+  <meta name="clerk-publishable-key" content="pk_live_Y2xlcmsubmVvcmdvbi5jb20k">
+  <link rel="stylesheet" href="/css/neorgon-auth.css">
+  <!-- Neorgon Beacon Kit (vendored). Report-an-issue ladybug in the footer bar: it
+       carries page context to balise.neorgon.com in a URL fragment and the
+       visitor writes there. No form on this page and no request from it.
+       Opt out per page with <meta name="beacon" content="off">.
+       See packages/neorgon-ui/beacon/README.md. -->
+  <meta name="beacon-site" content="playtrace-site">
+  <link rel="stylesheet" href="/css/neorgon-beacon.css">
+  <script defer src="/js/neorgon-beacon.js"></script>
+  <script defer src="/js/site-footer.js"></script>
+  <link rel="stylesheet" href="/css/cabinet.css">
+  <link rel="stylesheet" href="/css/shuffle.css">
+</head>
+<body data-page="shuffle">
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Neorgon Header Kit contract (packages/neorgon-ui/header/README.md).
+       data-header-mode: hub (glass) | content (sticky gradient) | app (slim, auto-hides on scroll).
+       Pick content for learning/content sites, app for tool-dense sites. -->
+  <header class="header-bar" data-header-mode="content" data-header-skin="custom">
+    <div class="header-logo">
+      <!-- PATTERN: one link: mark + name go to THIS site's home (root or #home)
+           so clicking either resets the view. The hub icon in .header-right
+           is the only header link to neorgon.com. -->
+      <a href="/" class="header-title-link">
+        <img src="/energon-classic-logo.png" class="header-logo-img" alt="">
+        <div class="header-title-wrap">
+          <h1>Playtrace</h1>
+          <div class="header-subtitle">Games in the making</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- .header-right owns margin-left:auto; home icon is always last. -->
+    <div class="header-right">
+      <!-- template:actions -->
+<div class="header-actions">
+  <a class="btn btn--ghost btn--sm" href="/browse/">Browse</a>
+  <a class="btn btn--ghost btn--sm" href="/insights/">Insights</a>
+  <a class="btn btn--ghost btn--sm" href="/about/">About</a>
+  <a class="btn btn--ghost btn--sm" href="/submit/">Add your game</a>
+</div>
+  <!-- /template:actions -->
+
+      <div class="neo-auth" data-neo-auth data-keep-mobile hidden></div>
+
+      <a class="header-home" href="https://neorgon.com/" title="neorgon.com" aria-label="Neorgon home">
+        <svg class="nh-hub-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 4.4 18.58 8.2 18.58 15.8 12 19.6 5.42 15.8 5.42 8.2Z" fill="currentColor" stroke="none"/>
+          <g class="nh-orbit">
+            <path d="M2.47 17.50 A11.0 11.0 0 0 1 14.85 1.37" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+            <path d="M21.53 6.50 A11.0 11.0 0 0 1 9.15 22.63" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+            <circle cx="21.71" cy="6.84" r="1.25" fill="currentColor"/>
+            <circle cx="2.29" cy="17.16" r="1.25" fill="currentColor"/>
+          </g>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="shuffle" tabindex="-1" data-state="loading">
+    <p id="shuffleNotice" class="shuffle-notice" role="status" hidden></p>
+    <section id="shuffleStage" class="shuffle-stage" aria-label="Shuffle: what should I play next?">
+      <div id="shuffleMessage" class="shuffle-message">
+        <h2 class="pt-wide">Shuffling the games</h2>
+        <p>One game at a time, from the ones you can open right now.</p>
+        <noscript><p>The shuffle needs JavaScript. <a href="/games/browser/">See the browser games</a> or <a href="/browse/">browse the collection</a>.</p></noscript>
+      </div>
+    </section>
+    <div class="shuffle-panel">
+      <div class="shuffle-panel__inner">
+        <div class="shuffle-panel__deal">
+          <button type="button" class="shuffle-btn shuffle-btn--icon" id="shufflePrevious" aria-label="Previous game" title="Previous game" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-7-7 7 7 7"/></svg></button>
+          <a class="shuffle-btn shuffle-btn--play" id="shufflePlay" target="_blank" rel="noopener noreferrer" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="m8 4 13 8-13 8Z"/></svg><span id="shufflePlayLabel">Play</span></a>
+          <button type="button" class="shuffle-btn shuffle-btn--next" id="shuffleNext" disabled><span>Next<span class="shuffle-btn__more"> game</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-7 7 7-7 7"/></svg></button>
+        </div>
+        <div class="shuffle-panel__keep">
+          <button type="button" class="shuffle-btn shuffle-btn--quiet" id="shuffleSave" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span id="shuffleSaveLabel">Save to favorites</span></button>
+          <a class="shuffle-btn shuffle-btn--quiet" id="shuffleProject" aria-disabled="true">Project page</a>
+        </div>
+        <form class="shuffle-panel__filters" id="shuffleFilters" aria-label="Narrow the shuffle">
+          <label class="shuffle-select"><span>Genre</span><select id="shuffleGenre" name="genre"><option value="">Any genre</option></select></label>
+          <label class="shuffle-check"><input type="checkbox" id="shuffleBrowser" name="browser"><span>In the browser</span></label>
+        </form>
+      </div>
+    </div>
+    <p id="shuffleStatus" class="shuffle-hidden" role="status" aria-live="polite"></p>
+  </main>
+  <footer class="neo-footer" data-footer-mode="minimal"><p class="neo-footer-note">Playtrace · <a href="/about/">Sources &amp; privacy</a> · <a href="/games/">Game directory</a> · <a href="/admin/">Admin</a></p></footer>
+  <script type="module" src="/js/shuffle.js"></script>
+  <script type="module" src="/js/usage.js"></script>
+</body>
+</html>

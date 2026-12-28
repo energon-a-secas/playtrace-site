@@ -7,6 +7,7 @@ import { validateCatalog } from '../js/collection.js';
 import { escHtml as e } from '../js/utils.js';
 import { gamePageContent, gameDescription, gamePageTitle, gameStructuredData, previewUrl } from '../js/game-page-view.js';
 import { compactCatalog, searchText } from '../js/catalog-compact.js';
+import { shufflePool } from './shuffle-pool.mjs';
 import { landingPages, landingNav, landingContent, landingDescription, landingSchema, atomFeed } from './landing-pages.mjs';
 import { searchUpdates, submittedUrls, INDEXNOW_KEY } from './search-updates.mjs';
 import { projectPath } from '../js/project-url.js';
@@ -18,7 +19,7 @@ import { ApiUnavailable, retryingFetch, unavailableStatus, deployedSources } fro
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const origin='https://playtrace.neorgon.com',api='https://playtrace-api.neorgon.workers.dev/api/v1';
-export const pageRoutes={'browse.html':'/browse/','research.html':'/feedback/','insights.html':'/insights/','about.html':'/about/','admin.html':'/admin/','submit.html':'/submit/','quiz.html':'/quiz/','profile.html':'/favorites/'};
+export const pageRoutes={'browse.html':'/browse/','research.html':'/feedback/','insights.html':'/insights/','about.html':'/about/','admin.html':'/admin/','submit.html':'/submit/','quiz.html':'/quiz/','profile.html':'/favorites/','shuffle.html':'/shuffle/'};
 const jsonScript=value=>JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
 async function versionAssets(out){
   const hash=createHash('sha256');
@@ -72,6 +73,7 @@ const metadata={
  'about.html':['About Playtrace | Sources, feedback and privacy','How Playtrace collects community game showcases, credits their creators, checks store information and handles feedback and privacy.'],
  'submit.html':['Add your AI game | Playtrace','Made a game with AI? Send it to Playtrace. No account or Reddit post needed; every game is reviewed before it is listed.'],
  'research.html':['Submit game feedback | Playtrace','Choose a community game to leave a public note or answer optional questions about your experience. No account needed.'],
+ 'shuffle.html':['Shuffle: what should I play next? | Playtrace','One community game at a time, picked at random from the ones you can open right now. Play it, save it or deal the next.'],
  'quiz.html':['Name that game | Playtrace','Recognize five community games from their screenshots and discover what to play next.'],
  'insights.html':['Community Insights | Playtrace','Explore game genres, art styles, platforms and AI model mentions through time, with linked sources, store release dates and transparent coverage.'],
 };
@@ -99,6 +101,7 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   await writeFile(path.join(out,'data/public-catalog.json'),JSON.stringify({...checked,snapshotAt}));
   await writeFile(path.join(out,'data/browse-catalog.json'),JSON.stringify(compactCatalog({...checked,snapshotAt})));
   await writeFile(path.join(out,'data/search-text.json'),JSON.stringify(searchText(checked)));
+  await writeFile(path.join(out,'data/shuffle.json'),JSON.stringify(shufflePool(checked)));
   await mkdir(path.join(out,'data/games'),{recursive:true});
   for(const game of checked.games)await writeFile(path.join(out,'data/games',`${game.id}.json`),JSON.stringify(game));
   if(insights)await writeFile(path.join(out,'data/community-insights.json'),JSON.stringify(insights));
@@ -124,7 +127,7 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const feedback=browse.slice(browse.indexOf('    <section class="project-feedback"'),browse.indexOf('\n  </div>\n</dialog>',browse.indexOf('    <section class="project-feedback"'))).replace('class="project-feedback"','id="gameFeedback" class="project-feedback"');
   const footer='<footer class="neo-footer" data-footer-mode="minimal"><p class="neo-footer-note">Playtrace · <a href="/about/">Sources &amp; privacy</a> · <a href="/games/">Game directory</a> · <a href="/admin/">Admin</a></p></footer>';
   const shell=(main,data='')=>`${head.replace('</head>','<link rel="stylesheet" href="/css/game-page.css"></head>')}<body data-page="game"><a class="skip-link" href="#main">Skip to content</a>${header}<main id="main" class="game-page" tabindex="-1">${main}</main>${footer}<div id="app-toast" class="toast" role="status" aria-live="polite"></div>${data}<script type="module" src="/js/usage.js"></script></body></html>`;
-  const urls=[{path:'/'},{path:'/browse/'},{path:'/about/'},{path:'/insights/'},{path:'/submit/'}],manifest=[];
+  const urls=[{path:'/'},{path:'/browse/'},{path:'/about/'},{path:'/insights/'},{path:'/submit/'},{path:'/shuffle/'}],manifest=[];
   const ordered=[...checked.games].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id));
   const landings=landingPages(checked),landingFor=new Map(landings.filter(page=>page.genre).map(page=>[page.genre,page]));
   for(const game of ordered){
