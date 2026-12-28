@@ -9,6 +9,7 @@ import { gamePageContent, gameDescription, gamePageTitle, gameStructuredData, pr
 import { compactCatalog, searchText } from '../js/catalog-compact.js';
 import { landingPages, landingNav, landingContent, landingDescription, landingSchema, atomFeed } from './landing-pages.mjs';
 import { searchUpdates, submittedUrls, INDEXNOW_KEY } from './search-updates.mjs';
+import { homeSections } from './home-sections.mjs';
 import { projectPath } from '../js/project-url.js';
 import { highlightPanels, highlightImageHints } from '../js/highlight-view.js';
 import { collectInsightPages } from '../js/insight-snapshot.js';
@@ -163,7 +164,7 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const submitOut=await readFile(path.join(out,'submit.html'),'utf8');
   await writeFile(path.join(out,'submit.html'),submitOut.replace(/(<select id="submitCategory"[^>]*><option value="">[^<]*<\/option>)[\s\S]*?<\/select>/,(_,start)=>`${start}${checked.categories.map(category=>`<option value="${e(category.id)}">${e(category.label)}</option>`).join('')}</select>`));
   const homeOut=await readFile(path.join(out,'index.html'),'utf8');
-  await writeFile(path.join(out,'index.html'),homeOut.replace('<!-- landing-nav -->',landingNav(landings)).replace('</head>','<link rel="alternate" type="application/atom+xml" title="Playtrace: new games" href="/feed.xml">\n</head>'));
+  await writeFile(path.join(out,'index.html'),homeOut.replace('<!-- home-sections -->',homeSections({catalog:checked,landings,decent:indexable,skip:[...items.map(item=>item.game.id),editorPick?.gameId]})).replace('</head>','<link rel="alternate" type="application/atom+xml" title="Playtrace: new games" href="/feed.xml">\n</head>'));
   const browseOut=await readFile(path.join(out,'browse.html'),'utf8');
   await writeFile(path.join(out,'browse.html'),browseOut.replace('<div class="collection-footer">','<div class="collection-footer"><a class="text-link" href="/games/">Game directory</a>'));
   // GitHub Pages serves directory indexes. Keep legacy filenames as redirects

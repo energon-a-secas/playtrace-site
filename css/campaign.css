@@ -1,24 +1,5 @@
 /* Site-owned navigation, discovery and research surfaces. */
 .header-bar .header-actions > .btn { border-radius: 7px; min-height: 36px; }
-.home-page { padding-block: 40px; }
-.home-hero { min-height: calc(100svh - 205px); display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
-.home-copy h2 { font-size: clamp(38px, 4.6vw, 62px); line-height: 1.07; letter-spacing: -.05em; margin: 0; }
-.home-lead { color: var(--pt-text); max-width: 46ch; font-size: 19px; line-height: 1.6; margin: 28px 0; }
-.home-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.home-actions .btn { min-height: 48px; }
-.home-routes { display: grid; gap: 10px; margin-top: 34px; }
-.home-routes a { color: var(--pt-gold); width: fit-content; font-size: 16px; }
-.home-footnote { color: var(--pt-muted); font-size: 13px; line-height: 1.65; margin-top: 36px; }
-.home-feature { position: relative; min-height: 540px; border-radius: 20px; overflow: hidden; color: var(--pt-night-text); background: var(--pt-night); border: 1px solid var(--pt-line); isolation: isolate; text-decoration: none; }
-#homeArtwork, #homeArtwork img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.home-feature::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 15%, oklch(.16 .03 260 / .5) 55%, var(--pt-night)); }
-#homeArtwork { z-index: -2; }
-.home-feature-label { position: absolute; top: 24px; left: 24px; font: 11px var(--pt-mono); letter-spacing: .1em; padding: 8px 12px; border: 1px solid var(--pt-night-muted); border-radius: 5px; background: var(--pt-night); }
-.home-feature-copy { position: absolute; inset: auto 32px 32px; }
-.home-feature-copy h3 { color: var(--pt-night-text); font-size: 38px; margin: 8px 0; }
-.home-feature-copy p { color: var(--pt-night-muted); }
-.home-feature-link { display: inline-flex; margin-top: 24px; padding: 10px 16px; color: var(--pt-night); background: var(--pt-amber); border-radius: 6px; font-weight: 600; }
-.home-feature:hover .home-feature-link { background: oklch(.87 .12 78); }
 [data-page="profile"] #historyStatus { display: none; }
 .profile-welcome { margin: 0 0 28px; color: var(--pt-text); }
 .profile-welcome .btn { margin-top: 16px; }
@@ -55,19 +36,7 @@
   .brand-action[data-brand="steam"] { --brand-color: oklch(.78 .1 242); }
   .brand-action[data-brand="itch"] { --brand-color: oklch(.77 .12 23); }
 }
-@media (max-width: 800px) {
-  .home-hero { gap: 32px; grid-template-columns: 1fr; }
-  .home-feature { min-height: 340px; }
-  .home-page { padding-top: 28px; }
-  .home-copy h2 { font-size: 42px; }
-  .home-lead { font-size: 17px; margin-block: 20px; }
-  .home-routes { margin-top: 24px; }
-  .home-footnote { margin-top: 24px; }
-}
 @media (max-width: 480px) {
-  .home-copy h2 { font-size: 36px; }
-  .home-feature { min-height: 310px; }
-  .home-feature-copy { inset: auto 22px 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .play-link::after { display: none; } }
 .research-page { max-width: 880px; }
@@ -152,30 +121,6 @@
 @media (prefers-reduced-motion: reduce) { .quiz-question { animation: none; } }
 .link-health-note { font-size: 12px; color: var(--pt-gold); }
 
-/* A calm weekly front page, with all five picks visible and no carousel. */
-.home-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 72px); }
-.weekly-highlights { min-width: 0; }
-.weekly-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.weekly-heading .eyebrow { color: var(--pt-muted); margin: 0 0 7px; }
-.weekly-heading h2 { font-size: 23px; letter-spacing: -.035em; line-height: 1.2; }
-.weekly-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; gap: 16px; }
-.weekly-picks > li { min-width: 0; }
-.weekly-picks > li:first-child { grid-column: 1 / -1; }
-.weekly-pick { display: grid; grid-template-columns: minmax(0, 1fr) 24px; text-decoration: none; color: var(--pt-ink); border-radius: 10px; }
-.weekly-art { grid-column: 1 / -1; position: relative; overflow: hidden; aspect-ratio: 2.7; border-radius: 8px; background: var(--pt-soft); border: 1px solid var(--pt-line); }
-.weekly-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.weekly-art--missing::after { content: 'Check Project'; display: grid; place-items: center; height: 100%; font-size: 13px; color: var(--pt-muted); }
-.weekly-pick--lead .weekly-art { aspect-ratio: 2.8; }
-.weekly-number { position: absolute; top: 9px; left: 9px; background: var(--pt-night); color: var(--pt-night-text); padding: 3px 6px; font: 11px/1.5 var(--pt-mono); border-radius: 4px; }
-.weekly-caption { min-width: 0; padding-top: 9px; }
-.weekly-caption h3 { margin: 0; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
-.weekly-pick--lead h3 { font-size: 22px; }
-.weekly-caption p { color: var(--pt-muted); margin: 3px 0 0; font-size: 12px; overflow-wrap: anywhere; }
-.weekly-arrow { align-self: center; color: var(--pt-gold); font-size: 20px; text-align: right; }
-.weekly-pick:hover h3 { color: var(--pt-gold); text-decoration: underline; text-underline-offset: 3px; }
-.weekly-pick:hover .weekly-art { border-color: var(--pt-control-line); }
-.weekly-note { font-size: 12px; color: var(--pt-muted); margin: 20px 0 0; }
-.highlights-empty { padding: 36px 20px; color: var(--pt-muted); background: var(--pt-soft); border-radius: 8px; }
 
 /* Consistent cards: the game is the heading; its source headline stays secondary. */
 
@@ -198,18 +143,7 @@
 .inline-editor-fields .admin-inline { flex-wrap: wrap; }
 .inline-project-editor [role="status"] { font-size: 14px; margin-top: 16px; }
 .inline-project-editor .field__hint { font-size: 13px; }
-@media (max-width: 900px) {
-  .home-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
-  .home-copy h2 { font-size: 38px; }
-  .weekly-heading h2 { font-size: 20px; }
-}
 @media (max-width: 700px) {
-  .home-hero { grid-template-columns: 1fr; }
-  .weekly-highlights { border-top: 1px solid var(--pt-line); padding-top: 28px; }
-  .weekly-pick--lead .weekly-art { aspect-ratio: 2.2; }
-  .weekly-art { aspect-ratio: 1.8; }
-  .weekly-heading { align-items: start; }
-  .weekly-heading h2 { font-size: 23px; }
   .collection-footer { justify-content: flex-start; }
   .collection-footer > span { width: 100%; }
   .inline-project-editor { padding: 16px; margin: 16px; }
