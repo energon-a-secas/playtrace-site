@@ -374,7 +374,7 @@
 #followingFilter { display: inline-flex; align-items: center; gap: 7px; }
 #followingFilter[aria-pressed="true"] { border-color: var(--pt-gold); color: var(--pt-gold); background: var(--pt-amber-soft); }
 #followingFilter[aria-pressed="true"] svg { fill: var(--pt-amber); }
-.header-site-name { font-family: var(--pt-display); font-weight: 700; font-size: 22px; color: var(--pt-ink); }
+.header-site-name { font-family: var(--pt-display); font-weight: 700; font-size: 22px; }
 
 .research-game-field { grid-column: 1 / -1; }
 .search-select { position: relative; }
