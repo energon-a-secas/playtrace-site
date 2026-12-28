@@ -26,13 +26,39 @@ body {
   .header-quiz-label { display: none; }
   .header-quiz-short { display: inline; }
 }
-.neo-footer a:hover { color: var(--pt-ink); }
-.neo-footer.site-footer { align-items: center; justify-content: space-between; gap: 12px 24px; padding-inline: clamp(20px, 2.4vw, 48px); text-align: left; }
+/* The footer closes every page on the night field, in both schemes, under a
+   band of the four stripes. Colours go through the kit's own variables so its
+   bar, theme menu, "More in" row and the docked beacon follow. Visitor themes
+   keep the kit's look, as they do in the header. */
+html:not([data-theme]) .neo-footer {
+  --footer-bg: var(--pt-night); --footer-text: var(--pt-night-muted); --footer-text-strong: var(--pt-night-text); --footer-text-dim: var(--pt-night-muted);
+  --footer-accent: var(--pt-amber); --footer-border: var(--pt-night-line); --footer-border-strong: var(--pt-night-muted); --footer-hover: var(--pt-night-raised); --footer-surface: var(--pt-night-raised);
+  --footer-pad-block: 22px; --footer-band: 12px;
+  border-top: 0; padding-top: calc(var(--footer-pad-block) + var(--footer-band)); font: 14px/var(--footer-line) var(--pt-body);
+  background-image: linear-gradient(var(--band-amber) 25%, var(--band-tangerine) 0 50%, var(--band-rose) 0 75%, var(--band-teal) 0);
+  background-size: 100% var(--footer-band); background-repeat: no-repeat;
+}
+html:not([data-theme]) .neo-footer :is(a, .text-button) { color: var(--pt-night-text); font-weight: 600; }
+html:not([data-theme]) .neo-footer :is(a, .text-button):hover { color: var(--pt-amber); }
+html:not([data-theme]) .neo-footer :is(.neo-footer-bar, .neo-more__list) a { color: var(--pt-night-muted); font-weight: 400; }
+html:not([data-theme]) .neo-footer :is(.neo-footer-bar, .neo-more__list) a:hover { color: var(--pt-night-text); }
+html:not([data-theme]) .neo-footer :focus-visible { outline: 2px solid var(--pt-amber); outline-offset: 3px; }
+.neo-footer .collection-footer, .neo-footer .collection-footer :is(.text-button, .text-link), .neo-footer #collectionProvenance { font-size: inherit; }
+html:not([data-theme]) .neo-footer #collectionProvenance { color: inherit; }
+/* The kit paints back-to-top on a dark disc in both schemes; its arrow took the page's ink and vanished in light. */
+html:not([data-theme]) .neo-top { --footer-text-strong: var(--pt-night-text); --footer-border-strong: var(--pt-night-line); --footer-hover: var(--pt-night-raised); --footer-accent: var(--pt-gold); background: var(--pt-night); }
+.neo-footer.site-footer { align-items: center; justify-content: space-between; gap: 12px 24px; padding-inline: var(--pt-gutter); text-align: left; }
 .site-footer > .neo-footer-inner { display: flex; align-items: center; gap: 12px; max-width: none; min-width: 0; }
 @media (max-width: 700px) {
   .neo-footer.site-footer { flex-direction: column; align-items: stretch; }
   .site-footer > .neo-footer-bar { justify-content: flex-start; padding-left: 40px; }
 }
+@media (pointer: coarse) {
+  /* Links inside a sentence grow by padding so the sentence still wraps as text. */
+  .neo-footer .neo-footer-note a { padding-block: 12px; }
+  .neo-footer .collection-footer :is(a, .text-button) { min-height: 44px; }
+}
+@media (forced-colors: active) { .neo-footer { border-top: 1px solid CanvasText; } }
 
 
 /* Scope the report palette to site-owned content, preserving the fleet tokens. */
@@ -486,15 +512,6 @@ dialog.dialog { background: var(--pt-paper); color: var(--pt-text); border: 1px 
 .change-request .select { padding-right: 40px; }
 .change-request p { color: var(--pt-muted); font-size: 14px; }
 .change-request #changeRequestMessage { margin-top: 12px; color: var(--pt-ink); }
-.about-page { max-width: 900px; padding-block: 60px 80px; }
-.about-page .article-intro { margin-bottom: 42px; }
-.about-page .article-intro h2 { font: 720 clamp(32px,5vw,48px)/1.13 var(--pt-display); letter-spacing: -.04em; margin: 18px 0; }
-.about-page .article-intro > p:last-child { font-size: 21px; color: var(--pt-muted); }
-.about-page article { max-width: 70ch; }
-.about-page article section { margin-top: 32px; }
-.about-page article h3 { font-size: 22px; margin-bottom: 12px; }
-.about-page article p { font-size: 17px; color: var(--pt-text); line-height: 1.75; margin-block: 12px; }
-.about-page .article-return { margin-top: 38px; padding-top: 24px; border-top: 1px solid var(--pt-line); }
 @media (max-width: 1200px) { .collection__filters { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; } .collection__filters .collection__search { grid-column: 1/-1; } }
 @media (max-width: 900px) { .collection__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .collection__filters > button { grid-column: 1/-1; justify-self: end; } }
 @media (max-width: 650px) {
@@ -508,7 +525,6 @@ dialog.dialog { background: var(--pt-paper); color: var(--pt-text); border: 1px 
   .project-heading h2 { font-size: 28px; }
   #itemDialogLinks .btn { width: 100%; }
   .change-request { padding: 16px; }
-  .about-page { padding-block: 36px 56px; }
   #collectionProvenance { flex-basis: 100%; }
 }
 @media (hover: none) {
