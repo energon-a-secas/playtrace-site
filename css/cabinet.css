@@ -128,6 +128,7 @@ html:not([data-theme]) .header-bar .header-actions > a[aria-current="page"]:not(
 .title-card[data-cut="1"]::before, .title-card[data-cut="3"]::before { transform: scaleX(-1); }
 .title-card__name { position: relative; margin: 7cqh 6cqw; font: 900 clamp(15px, 11cqw, 64px)/1 var(--pt-display); font-stretch: 125%; letter-spacing: -.035em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .title-card[data-long] .title-card__name { font-size: clamp(13px, 7.4cqw, 40px); }
+.title-card[data-long="2"] .title-card__name { font-size: clamp(12px, 5.9cqw, 32px); line-height: 1.06; -webkit-line-clamp: 4; }
 
 /* ── Trace: a project's posts along time, from js/trace-line.js ── */
 .trace { display: block; width: 100%; height: 22px; overflow: visible; color: var(--pt-link); }

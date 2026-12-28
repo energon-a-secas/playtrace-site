@@ -59,6 +59,7 @@ try {
   const open = status.capabilities?.submissions;
   $('submitForm').hidden = $('submitPreview').hidden = open !== true;
   $('submitStatus').textContent = open === true ? '' : 'The form is closed right now. Please come back later.';
+  $('submitClosed').hidden = open === true;
   if (open === true) preview();
   // Makers can still read the answer to earlier games while the form is closed.
   if (open !== undefined) showMine();

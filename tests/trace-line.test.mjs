@@ -24,3 +24,16 @@ test('posts climb in date order, stay inside the drawing and never overlap', () 
 test('a title card escapes the project name', () => {
   assert.match(titleCard({ id: 'g_a', category: 'rpg', title: '<b>&' }), /data-genre="rpg"[\s\S]*&lt;b&gt;&amp;/);
 });
+test('a small trace is left out when all posts fall within a day', () => {
+  const sameDay = game(['2026-12-08T01:00:00Z', '2026-12-08T09:00:00Z']);
+  assert.equal(traceLine(sameDay, { minDays: 1 }), '');
+  assert.match(traceLine(sameDay), /<svg/);
+  assert.match(traceLine(game(['2026-12-08T01:00:00Z', '2026-12-10T01:00:00Z']), { minDays: 1 }), /<svg/);
+});
+test('title card lettering steps down for long names and long words', () => {
+  const size = title => titleCard({ id: 'g_a', category: 'rpg', title }).match(/data-long(="2")?/)?.[0];
+  assert.equal(size('Mars Genesis'), undefined);
+  assert.equal(size('Memecombat'), 'data-long');
+  assert.equal(size('A name that takes several more words'), 'data-long');
+  assert.equal(size('word '.repeat(20)), 'data-long="2"');
+});

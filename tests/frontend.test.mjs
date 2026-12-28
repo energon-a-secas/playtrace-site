@@ -176,9 +176,10 @@ test('same-timestamp catalogue refresh removes missing cards and updates searcha
     let makers=[];
     const renderer = await isolatedModule('render.js', { state, $, ...collection, CONFIG: { removalContact: 'https://balise.neorgon.com/report/' }, e: String, linkBroken, stalledNotice, redditScoreBadge, makerLabel, directGame, titleCard, traceLine, syncMakers:games=>makers=games.map(g=>g.author.name), icon:()=>'', playLink:()=>'', projectPath:g=>'/games/'+g.id+'/' });
     renderer.render();
+    const traceSpan = game => { const times = game.posts.map(post => Date.parse(post.createdAt)); return Math.max(...times) - Math.min(...times); };
     const shown = selectGames(state.games, state).slice(0, 60), cards = $('itemList').innerHTML;
     assert.equal(cards.split('class="title-card"').length - 1, shown.filter(game => !game.preview.posterUrl && !(game.preview.kind === 'image' && game.preview.url)).length, 'A project without a preview gets a title card');
-    assert.equal(cards.split('class="trace"').length - 1, shown.filter(game => game.posts.length > 1).length, 'Only a project with updates shows its trace');
+    assert.equal(cards.split('class="trace"').length - 1, shown.filter(game => traceSpan(game) >= 86400000).length, 'Only a project with updates over a day or more shows its trace');
     assert.match($('genreRail').innerHTML, /data-genre-filter="all" aria-pressed="true">All genres <span>\d+<\/span>/);
     state.category = shown[0].category; renderer.render();
     assert.match($('activeFilters').innerHTML, /data-clear-filter="category"/);

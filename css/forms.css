@@ -64,7 +64,7 @@
 /* Status and errors. */
 .form-notice, .form-message { font-size: 17px; line-height: 1.5; color: var(--pt-ink); max-width: 62ch; }
 .form-notice:empty, .form-message:empty { display: none; }
-.form-notice, .form-message[data-kind] { padding: 14px 16px; border-radius: 10px; background: var(--pt-soft); border-left: 6px solid var(--pt-control-line); }
+.form-notice, .form-message[data-kind] { padding: 14px 16px; border-radius: 10px; background: var(--pt-soft); border: 2px solid var(--pt-control-line); }
 .form-message[data-kind="error"] { border-color: var(--band-rose); background: color-mix(in oklch, var(--pt-paper) 90%, var(--band-rose)); }
 .form-message[data-kind="done"] { border-color: var(--pt-green); background: var(--pt-green-soft); }
 .form-message a { color: var(--pt-link); font-weight: 700; }
@@ -211,3 +211,8 @@
   .question-steps [data-state] { background: CanvasText; }
   .research-way, .visibility-note, .research-thanks { border: 1px solid CanvasText; }
 }
+
+/* Closed or unavailable: one short row, then what happens to a game that is sent. */
+.submit-closed { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 0 !important; }
+.submit-closed[hidden] { display: none; }
+.submit-closed .btn { text-decoration: none; }

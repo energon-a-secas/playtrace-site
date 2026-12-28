@@ -23,8 +23,8 @@
 .insights-toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin: 24px 0; }
 .insights-toolbar p { color: var(--pt-muted); margin: 0; font-size: 14px; }
 .masthead .insights-toolbar { justify-content: flex-start; margin: 22px 0 0; }
-.masthead .insights-toolbar { max-width: min(100%, 880px); }
-.masthead .insights-toolbar p { color: inherit; font-size: 15px; font-weight: 600; max-width: 62ch; flex: 0 1 auto; }
+.masthead .insights-toolbar { max-width: min(100%, 68vw); flex-wrap: nowrap; }
+.masthead .insights-toolbar p { color: inherit; font-size: 15px; font-weight: 600; max-width: 84ch; flex: 0 1 auto; }
 .insights-intro h3 { font: 800 32px/1.2 var(--pt-display); letter-spacing: -.035em; margin: 0 0 12px; }
 
 /* ── Topic tabs: always in reach, the current one filled ────── */
@@ -44,7 +44,7 @@
 .scope-summary p { margin: 0; font-size: 15px; color: var(--pt-text); }
 .scope-summary strong { font: 800 22px/1 var(--pt-display); font-stretch: 114%; color: var(--pt-ink); }
 .scope-toggle { display: none; }
-.insight-scope .insight-controls { flex: 1 1 560px; margin: 0; align-items: end; }
+.insight-scope .insight-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; flex: 1 1 640px; margin: 0; align-items: end; }
 .insight-scope .text-button { min-height: 44px; flex: none; }
 .insight-scope .text-button:disabled { visibility: hidden; }
 @media (max-width: 760px) {
@@ -278,6 +278,7 @@ li:hover > .insight-thumb { transform: translateY(-2px); }
   .insight-section { padding: 28px 0; }
   .insights-page .masthead__inner { padding-bottom: 124px; }
   .insights-page .masthead::before { background-size: auto 168px; }
+  .masthead .insights-toolbar { max-width: none; flex-wrap: wrap; }
   .masthead .insights-toolbar p { font-size: 14px; }
   .insight-splits, .sk-cols, .weekly-brief-mix, .store-summary { grid-template-columns: 1fr; }
   .insight-jumps__row { padding-inline: calc(var(--pt-gutter) - 10px); }
@@ -330,3 +331,10 @@ li:hover > .insight-thumb { transform: translateY(-2px); }
 .post-study-review > summary { min-height: 44px; align-content: center; font-weight: 600; }
 .post-study-entry .admin-inline { margin-top: 1rem; }
 @media (max-width: 760px) { .post-study-labels .details-grid { grid-template-columns: 1fr; } }
+/* Between phone and desktop the button goes under the status, and the stripes stay low, clear of both. */
+.masthead .insights-toolbar .btn { white-space: nowrap; flex: none; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .masthead .insights-toolbar { flex-wrap: wrap; max-width: 60ch; }
+  .insights-page .masthead__inner { padding-bottom: 112px; }
+  .insights-page .masthead::before { background-size: auto 180px; }
+}

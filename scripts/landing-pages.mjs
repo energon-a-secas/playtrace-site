@@ -65,7 +65,7 @@ function card(game,index,page,catalog,lead){
   const posts=game.posts.length,meta=[page.genre?'':categoryLabel(game.category,catalog),label(game.stage),dateLabel(game.updatedAt)].filter(Boolean).join(' · ');
   return `<li class="landing-card${lead?' landing-card--lead':''}" data-genre="${e(game.category)}"><div class="landing-card__art">${previewUrl(game)?`<img src="${e(previewUrl(game))}" alt="" width="480" height="270" ${index<3?'':'loading="lazy" '}decoding="async" referrerpolicy="no-referrer">`:titleCard(game)}</div>
     <div class="landing-card__body"><h2><a href="${projectPath(game)}">${e(game.title)}</a></h2><small>${e(makerLabel(game))} · ${e(meta)}</small>
-    ${sourceOnlySummary(game)?'':`<p>${e(short(game.summary))}</p>`}${posts>1?`<span class="landing-card__trace">${traceLine(game,{width:120})}<span aria-hidden="true">${posts} posts</span></span>`:''}${playable(game)?playLink(game):''}</div></li>`;
+    ${sourceOnlySummary(game)?'':`<p>${e(short(game.summary))}</p>`}${posts>1?`<span class="landing-card__trace">${traceLine(game,{width:120,minDays:1})}<span aria-hidden="true">${posts} posts</span></span>`:''}${playable(game)?playLink(game):''}</div></li>`;
 }
 export function landingContent(page,pages,catalog){
   const ready=page.games.filter(playable).length,traced=page.games.filter(game=>game.posts.length>1).length,{shown,leads}=arranged(page);
