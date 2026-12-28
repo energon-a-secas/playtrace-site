@@ -70,6 +70,7 @@
   <link rel="stylesheet" href="/css/report.css">
   <link rel="stylesheet" href="/css/campaign.css">
   <link rel="stylesheet" href="/css/cabinet.css">
+  <link rel="stylesheet" href="/css/forms.css">
 </head>
 <body>
 
@@ -119,28 +120,36 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1"><div class="container collection about-page submit-page">
-    <article aria-labelledby="submitTitle">
-      <header class="article-intro"><h2 id="submitTitle">Add your game</h2><p>Made a game with AI? Send it here. You don’t need an account or a Reddit post.</p></header>
-      <p id="submitStatus" class="submit-status" role="status"></p>
-      <form id="submitForm" class="editor-form" hidden>
+  <main id="main" tabindex="-1">
+  <header class="masthead form-masthead" data-tone="rose"><div class="masthead__inner"><h2 id="submitTitle">Add your game</h2><p>Made a game with AI? Send it here. You don’t need an account or a Reddit post.</p></div></header>
+  <div class="container collection form-page submit-page">
+    <p id="submitStatus" class="form-notice" role="status">Loading the form…</p>
+    <div class="submit-layout">
+      <form id="submitForm" class="form-fields" aria-labelledby="submitTitle" hidden>
         <div class="field"><label for="submitName">Game name</label><input id="submitName" class="input" required minlength="2" maxlength="120" autocomplete="off"></div>
         <div class="field"><label for="submitMaker">Your maker or studio name</label><input id="submitMaker" class="input" required minlength="2" maxlength="40" autocomplete="nickname" aria-describedby="submitMakerHint"><p id="submitMakerHint" class="field__hint">Shown publicly as the maker.</p></div>
         <div class="field"><label for="submitUrl">Link to the game</label><input id="submitUrl" class="input" type="url" required maxlength="2048" placeholder="https://…" aria-describedby="submitUrlHint"><p id="submitUrlHint" class="field__hint">The page where people play or get it: itch.io, Steam, an app store or your own site.</p></div>
-        <div class="field"><label for="submitSummary">What is it like to play?</label><textarea id="submitSummary" class="input" rows="4" required minlength="40" maxlength="600" aria-describedby="submitSummaryHint"></textarea><p id="submitSummaryHint" class="field__hint">40 to 600 characters.</p></div>
-        <div class="field"><label for="submitAi">How did AI help you make it?</label><textarea id="submitAi" class="input" rows="2" required minlength="10" maxlength="400" aria-describedby="submitAiHint"></textarea><p id="submitAiHint" class="field__hint">For example the tools you used for code, art or sound. Shown on the game’s page.</p></div>
+        <div class="field"><label for="submitSummary">What is it like to play?</label><textarea id="submitSummary" class="input" rows="4" required minlength="40" maxlength="600" aria-describedby="submitSummaryHint"></textarea><div class="field__foot"><p id="submitSummaryHint" class="field__hint">40 to 600 characters.</p><span class="field__count" data-count="submitSummary" aria-hidden="true"></span></div></div>
+        <div class="field"><label for="submitAi">How did AI help you make it?</label><textarea id="submitAi" class="input" rows="2" required minlength="10" maxlength="400" aria-describedby="submitAiHint"></textarea><div class="field__foot"><p id="submitAiHint" class="field__hint">For example the tools you used for code, art or sound. Shown on the game’s page.</p><span class="field__count" data-count="submitAi" aria-hidden="true"></span></div></div>
         <div class="submit-pair">
           <div class="field"><label for="submitCategory">Genre</label><select id="submitCategory" class="select" required><option value="">Choose…</option><option value="action">Action</option><option value="adventure">Adventure</option><option value="puzzle">Puzzle</option><option value="strategy">Strategy</option><option value="rpg">RPG</option><option value="simulation">Simulation</option><option value="arcade">Arcade</option><option value="clicker">Clicker</option><option value="other">Other</option></select></div>
           <div class="field"><label for="submitStage">Stage</label><select id="submitStage" class="select" required><option value="">Choose…</option><option value="released">Released</option><option value="playable">Playable, still in progress</option><option value="prototype">Prototype</option><option value="concept">Concept</option></select></div>
         </div>
-        <fieldset id="submitPlatforms" class="submit-platforms"><legend>Where does it run?</legend><label class="permission-check"><input type="checkbox" name="platform" value="Browser"> Browser</label><label class="permission-check"><input type="checkbox" name="platform" value="Windows"> Windows</label><label class="permission-check"><input type="checkbox" name="platform" value="macOS"> macOS</label><label class="permission-check"><input type="checkbox" name="platform" value="Linux"> Linux</label><label class="permission-check"><input type="checkbox" name="platform" value="Android"> Android</label><label class="permission-check"><input type="checkbox" name="platform" value="iOS"> iOS</label></fieldset>
-        <label class="permission-check"><input type="checkbox" id="submitPermission" required> I made this game, or its maker agreed to list it here.</label>
-        <div><button class="btn btn--primary" type="submit" id="submitSend">Send for review</button></div>
-        <p id="submitMessage" role="alert"></p>
+        <fieldset id="submitPlatforms" class="check-group"><legend>Where does it run?</legend><div class="check-chips"><label class="check check--chip"><input type="checkbox" name="platform" value="Browser"> Browser</label><label class="check check--chip"><input type="checkbox" name="platform" value="Windows"> Windows</label><label class="check check--chip"><input type="checkbox" name="platform" value="macOS"> macOS</label><label class="check check--chip"><input type="checkbox" name="platform" value="Linux"> Linux</label><label class="check check--chip"><input type="checkbox" name="platform" value="Android"> Android</label><label class="check check--chip"><input type="checkbox" name="platform" value="iOS"> iOS</label></div></fieldset>
+        <label class="check check--consent"><input type="checkbox" id="submitPermission" required> <span>I made this game, or its maker agreed to list it here.</span></label>
+        <div class="form-send"><button class="btn btn--primary" type="submit" id="submitSend">Send for review</button><p id="submitMessage" class="form-message" role="alert"></p></div>
       </form>
-      <section id="submitMine" aria-labelledby="submitMineTitle" hidden><h3 id="submitMineTitle">Games you sent</h3><ul id="submitList" class="submit-list"></ul><p class="field__hint">Only this browser can see this list.</p></section>
-      <section><h3>What happens next</h3><p>A person checks each game before it appears. Listed games get their own page with player feedback and ratings. To change or remove a listing later, use <strong>Request a change</strong> on that page.</p></section>
-    </article>
+      <aside id="submitPreview" class="submit-preview" aria-labelledby="submitPreviewTitle" hidden>
+        <h3 id="submitPreviewTitle">Preview</h3>
+        <p class="field__hint">How your listing could look. It repeats what you type in the form.</p>
+        <div class="listing-preview" aria-hidden="true">
+          <div class="listing-preview__art" id="previewArt"></div>
+          <div class="listing-preview__body"><p class="listing-preview__name" id="previewName"></p><p class="listing-preview__maker" id="previewMaker"></p><p class="listing-preview__facts"><span id="previewGenre"></span><span id="previewStage"></span></p><p class="listing-preview__platforms" id="previewPlatforms"></p></div>
+        </div>
+      </aside>
+    </div>
+    <section id="submitMine" class="form-section" aria-labelledby="submitMineTitle" hidden><h3 id="submitMineTitle">Games you sent</h3><ul id="submitList" class="submit-list"></ul><p class="field__hint">Only this browser can see this list.</p></section>
+    <section class="form-section"><h3>What happens next</h3><p>A person checks each game before it appears. Listed games get their own page with player feedback and ratings. To change or remove a listing later, use <strong>Request a change</strong> on that page.</p></section>
   </div></main>
   <footer class="neo-footer" data-footer-mode="minimal"><p class="neo-footer-note">Playtrace · Follow the idea. <a href="/admin/">Admin</a></p></footer>
   <script type="module" src="/js/submit.js"></script>

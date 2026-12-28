@@ -8,11 +8,20 @@ import { searchSelect } from './search-select.js';
 import { projectPath } from './project-url.js';
 import { loadCurrentCatalog } from './catalog-snapshot.js';
 import { NeoAuth } from './neorgon-auth.js';
+import { titleCard } from './title-card.js';
 
 const params=new URL(location.href).searchParams;
 let forms=[],games=[],current=null,loaded=false,epoch=0,booting=false;
 const picker=searchSelect($('researchGamePicker'),selectedGame);
 const embedded=params.get('embed')==='1';
+const poster=game=>game.preview.posterUrl||(game.preview.kind==='image'?game.preview.url:null);
+// The research service sends no genre; the catalogue has it once it is loaded.
+const card=game=>titleCard({id:game.id,title:game.title,category:game.category||games.find(item=>item.id===game.id)?.category||'other'});
+function choiceArt(game){
+  const root=$('researchChoiceArt'),url=poster(game);
+  root.innerHTML=url?`<img src="${e(safeUrl(url))}" alt="" width="320" height="200" loading="lazy">`:card(game);
+  root.querySelector('img')?.addEventListener('error',()=>{root.innerHTML=card(game);});
+}
 if(embedded)document.body.classList.add('research-embedded');else NeoAuth.start();
 function options(){
   const category=$('researchCategory').value;
@@ -33,7 +42,7 @@ function selectedGame(){
   $('researchChoice').hidden=!game;
   $('publicFeedbackLink').hidden=!game;
   if(game)$('publicFeedbackLink').href=projectPath(game)+'#gameFeedback';
-  if(game){$('researchChoiceTitle').textContent=game.title;$('researchTry').hidden=!game.projectUrl;if(game.projectUrl)$('researchTry').href=safeUrl(game.projectUrl);}
+  if(game){choiceArt(game);$('researchChoiceMaker').textContent=`by ${makerLabel(game)}`;$('researchChoiceTitle').textContent=game.title;$('researchTry').hidden=!game.projectUrl;if(game.projectUrl)$('researchTry').href=safeUrl(game.projectUrl);}
 }
 async function loadGames(){
   if(loaded)return;
@@ -60,18 +69,20 @@ async function walkGames(){
   }while(cursor);
   games=all;loaded=true;gameOptions();
 }
-async function start(formId,gameId){
+// focus: a visitor's own action started this, and the control they used is about to go.
+async function start(formId,gameId,focus=false){
   if(!formId||!gameId)return;
   const version=++epoch;$('startResearch').disabled=true;$('researchMessage').textContent='Loading questions…';
   try{
     current=await request(`/research/${encodeURIComponent(formId)}?game=${encodeURIComponent(gameId)}`);
     if(version!==epoch)return;
     const {game,questionnaire}=current;
-    $('researchPicker').hidden=true;$('researchSession').hidden=false;$('researchTitle').textContent=questionnaire.title;
+    $('researchPicker').hidden=true;$('researchSession').hidden=false;$('researchTitle').textContent=questionnaire.title;$('researchIntro').hidden=true;
     $('researchProject').textContent=game.title;
     $('researchVisit').hidden=!game.projectUrl;if(game.projectUrl)$('researchVisit').href=safeUrl(game.projectUrl);
     $('researchProjectLink').href=projectPath(game);
-    const img=game.preview.posterUrl||(game.preview.kind==='image'?game.preview.url:null);
+    const img=poster(game);
+    $('researchCard').innerHTML=img?'':card(game);
     $('researchImage').hidden=!img;if(img){$('researchImage').src=safeUrl(img);$('researchImage').alt=game.preview.alt;}
     $('researchMessage').textContent='';
     document.dispatchEvent(new CustomEvent('research-started',{detail:{gameId:game.id}}));
@@ -87,21 +98,22 @@ async function start(formId,gameId){
       if(version!==epoch)return;
       document.dispatchEvent(new CustomEvent('research-completed',{detail:{gameId:game.id}}));
       $('questionFlow').innerHTML='<div class="research-thanks" tabindex="-1"><span aria-hidden="true">✓</span><h3>That helps the next version.</h3><p>Your answers are saved for the editorial team. Thanks for taking a closer look.</p><button id="editResearchAnswers" type="button" class="btn btn--secondary">Edit my answers</button></div>';
-      $('questionFlow').firstElementChild.focus();$('removeResearch').hidden=false;$('editResearchAnswers').onclick=()=>start(questionnaire.id,game.id);
+      $('questionFlow').firstElementChild.focus();$('removeResearch').hidden=false;$('editResearchAnswers').onclick=()=>start(questionnaire.id,game.id,true);
     }});
+    if(focus)$('questionFlow').querySelector('legend').focus();
     const url=new URL(location.href);url.searchParams.set('form',questionnaire.id);url.searchParams.set('game',game.id);history.replaceState(null,'',url);
   }catch(error){if(version===epoch){$('researchMessage').textContent=error.message;$('retryResearch').hidden=false;$('researchUnavailable').hidden=false;if($('researchSession').hidden)$('researchPicker').hidden=true;}}
   finally{if(version===epoch)selectedGame();}
 }
-$('researchImage').addEventListener('error',()=>{$('researchImage').hidden=true;});
-$('researchPicker').addEventListener('submit',event=>{event.preventDefault();start($('researchFormSelect').value,$('researchGame').value);});
+$('researchImage').addEventListener('error',()=>{$('researchImage').hidden=true;if(current)$('researchCard').innerHTML=card(current.game);});
+$('researchPicker').addEventListener('submit',event=>{event.preventDefault();start($('researchFormSelect').value,$('researchGame').value,true);});
 $('researchCategory').addEventListener('change',()=>{options();gameOptions();});
 $('researchFormSelect').addEventListener('change',gameOptions);
-$('changeResearch').addEventListener('click',()=>{epoch++;$('researchSession').hidden=true;const url=new URL(location.href);url.searchParams.delete('game');history.replaceState(null,'',url);params.delete('game');boot(false);});
+$('changeResearch').addEventListener('click',()=>{epoch++;$('researchSession').hidden=true;const url=new URL(location.href);url.searchParams.delete('game');history.replaceState(null,'',url);params.delete('game');boot(false).then(()=>$('researchGameSearch').focus());});
 $('removeResearch').addEventListener('click',async event=>{const {game,questionnaire}=current;event.currentTarget.disabled=true;try{await request(`/research/${questionnaire.id}/responses?game=${game.id}`,{method:'DELETE',feedbackKey:editKey(false)});$('removeResearch').hidden=true;await start(questionnaire.id,game.id);$('researchMessage').textContent='Your answers were removed.';}catch(error){$('researchMessage').textContent=error.message;}finally{$('removeResearch').disabled=false;}});
 async function boot(direct=true){
   if(booting)return;booting=true;$('researchPicker').hidden=false;$('researchPickerFields').disabled=true;$('researchPicker').setAttribute('aria-busy','true');$('researchUnavailable').hidden=true;$('retryResearch').disabled=true;$('researchMessage').textContent='Loading feedback options…';
-  $('researchTitle').textContent='Share feedback on a game.';
+  $('researchTitle').textContent='Share feedback on a game.';$('researchIntro').hidden=false;
   try{
     // Public notes remain accessible when no study is open or the optional
     // questionnaire service is unavailable.
