@@ -1,12 +1,11 @@
 import { bindInlineEditor, openInlineEditor, closeInlineEditor } from './inline-editor.js';
-import { projectPath } from './project-url.js';
 import { request } from './api.js';
 import { bindMaker } from './maker-combobox.js';
 import { bindExtras, loadExtras, closeExtras } from './project-extras.js';
 import { state, restoreLocation, saveView, loadCatalog, loadService } from './state.js';
 import { locationForState } from './collection.js';
 import { render, renderDetail, renderSourceText } from './render.js';
-import { $, copyText, showToast } from './utils.js';
+import { $, showToast } from './utils.js';
 import { bindDialog, openDialog } from './dialogs.js';
 import { createQueryHistory } from './neorgon-navigation.js';
 import { prepareFollowing, followGame, deleteMyData, confirmDelete, clearSignals } from './accounts.js';
@@ -127,11 +126,7 @@ export function bindEvents() {
       navigation.push(() => { state.game = game.id; });
       showProject(game); openDialog(dialog, item); loadFeedback(game.id); document.dispatchEvent(new CustomEvent('game-viewed',{detail:{gameId:game.id}})); return;
     }
-    if (event.target.closest('[data-open-info]')) { openDialog($('infoDialog'), event.target.closest('button')); return; }
-    if (event.target.closest('#shareGame')) {
-      const projectLink = new URL(projectPath(state.game), location.origin); const copied = await copyText(projectLink.href);
-      showToast(copied ? 'Project link copied.' : 'Could not copy. Copy the address from your browser.');
-    }
+    if (event.target.closest('[data-open-info]')) openDialog($('infoDialog'), event.target.closest('button'));
   });
   for (const id of ['clearFilters', 'emptyReset']) $(id).addEventListener('click', clearFilters);
   for (const id of ['retryCollection']) $(id).addEventListener('click', () => {
