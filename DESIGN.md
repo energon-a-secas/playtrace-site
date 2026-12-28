@@ -7,7 +7,7 @@ Real game art leads. Playtrace's own graphics frame it and never imitate it: a p
 ## Where styles live
 
 - `css/cabinet.css`: tokens, fonts, header skin, buttons, masthead, genre colours, title cards, traces. Change shared looks here only.
-- Page layout: `css/home.css`, `css/collection.css` + `css/report.css` + `css/campaign.css` (browse, project dialog, feedback, forms), `css/game-page.css`, `css/insights.css`, `css/quiz.css`.
+- Page layout: `css/home.css`, `css/collection.css` + `css/report.css` + `css/campaign.css` (browse, project dialog, feedback, forms), `css/game-page.css`, `css/insights.css`, `css/quiz.css`, `css/shuffle.css`, `css/directory.css` (directory, genre and platform pages), `css/forms.css` (submit and feedback), `css/about.css` (about and 404).
 - The Neorgon header, footer, auth and navigation kits are vendored. Skin them through their documented variables.
 
 ## Colour

@@ -123,7 +123,7 @@ export async function buildSite({catalog,highlights,insights,savedHistory,priorS
   const editorPick=editorGame?{gameId:editorGame.id,game:editorGame}:null;
   if(items.length){
     const home=await readFile(path.join(out,'index.html'),'utf8');
-    await writeFile(path.join(out,'index.html'),home.replace('<!-- highlight-image-hints -->',highlightImageHints(items,editorPick)).replace(/(<ol id="weeklyHighlights"[^>]*>)[\s\S]*?<\/ol>/,`$1${highlightPanels(items,editorPick)}</ol>`).replace('aria-busy="true"','aria-busy="false"').replace('>Community highlights</span>',`>Week of ${e(picks.week)}</span>`));
+    await writeFile(path.join(out,'index.html'),home.replace('<!-- highlight-image-hints -->',highlightImageHints(items,editorPick)).replace(/(<ol id="weeklyHighlights"[^>]*>)[\s\S]*?<\/ol>/,`$1${highlightPanels(items,editorPick)}</ol>`).replace('aria-busy="true"','aria-busy="false"').replace('>Community highlights</span>',`>Week of ${e(dateLabel(picks.week+'T12:00:00Z'))}</span>`));
     await writeFile(path.join(out,'data/highlights.json'),JSON.stringify({...picks,items,editorPick}));
   }
   const browse=await readFile(path.join(root,'browse.html'),'utf8');

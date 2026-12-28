@@ -8,7 +8,12 @@ export function traceLine(game, { width = 240, height = 22 } = {}) {
   if (times.length < 2) return '';
   const inset = 5, first = times[0], span = Math.max(times.at(-1) - first, day);
   const rise = (height - inset * 2) / (times.length - 1);
-  const points = times.map((time, index) => [inset + (time - first) / span * (width - inset * 2), height - inset - index * rise]);
+  // Posts from one day would stack into a blob, so neighbours keep a small gap.
+  const gap = Math.min(11, (width - inset * 2) / (times.length - 1));
+  const across = times.map(time => inset + (time - first) / span * (width - inset * 2));
+  for (let index = 1; index < across.length; index++) across[index] = Math.max(across[index], across[index - 1] + gap);
+  for (let index = across.length - 1, limit = width - inset; index >= 0; index--, limit -= gap) across[index] = Math.min(across[index], limit);
+  const points = across.map((x, index) => [x, height - inset - index * rise]);
   const path = points.map(([x, y], index) => {
     if (!index) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
     const [fromX] = points[index - 1], bend = Math.max(fromX, x - rise);

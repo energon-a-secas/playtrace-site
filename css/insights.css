@@ -155,7 +155,7 @@ button.bar-row:hover .bar-row__name { text-decoration: underline; text-underline
 .insight-project-list > li { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: start; gap: 12px 24px; padding: 16px 0; border-bottom: 1px solid var(--pt-line); }
 .insight-project-list > li:not(:has(.insight-thumb)) { display: block; }
 .insight-thumb { position: relative; display: block; aspect-ratio: 16 / 10; overflow: clip; border-radius: 8px; background: var(--pt-soft); transition: transform 160ms var(--pt-ease); }
-.insight-thumb .title-card .title-card__name { padding: 6cqh 6cqw; font-size: clamp(11px, 8.5cqw, 26px); }
+.insight-thumb .title-card .title-card__name { margin: 6cqh 6cqw; font-size: clamp(11px, 8.5cqw, 26px); }
 .insight-thumb .title-card[data-long] .title-card__name { font-size: clamp(10px, 6.4cqw, 20px); }
 .insight-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 li:hover > .insight-thumb { transform: translateY(-2px); }

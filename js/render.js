@@ -199,6 +199,7 @@ export function renderSourceText(game) {
 export function renderDetail(game) {
   state.detail = game; state.detailSignals = null; state.detailSignalError = '';
   $('itemDialogTitle').textContent = game.title;
+  $('itemDialogTitle').toggleAttribute('data-long', game.title.length > 40);
   $('itemDialogHeadline').textContent = sourceHeadline(game);
   $('itemDialogHeadline').hidden = !sourceHeadline(game);
   $('projectRepository').hidden = !game.repositoryUrl;

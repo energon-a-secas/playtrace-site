@@ -126,7 +126,7 @@ html:not([data-theme]) .header-bar .header-actions > a[aria-current="page"]:not(
   background: linear-gradient(135deg, transparent calc(var(--at) - 2*var(--s)), var(--b) 0 calc(var(--at) - var(--s)), transparent 0 var(--at), var(--a) 0 calc(var(--at) + var(--s)), transparent 0 calc(var(--at) + 2*var(--s)), var(--b) 0 calc(var(--at) + 3*var(--s)), transparent 0); }
 .title-card[data-cut="0"] { --at: 78%; } .title-card[data-cut="1"] { --at: 24%; } .title-card[data-cut="2"] { --at: 62%; } .title-card[data-cut="3"] { --at: 90%; }
 .title-card[data-cut="1"]::before, .title-card[data-cut="3"]::before { transform: scaleX(-1); }
-.title-card__name { position: relative; padding: 7cqh 6cqw; font: 900 clamp(15px, 11cqw, 64px)/1 var(--pt-display); font-stretch: 125%; letter-spacing: -.035em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.title-card__name { position: relative; margin: 7cqh 6cqw; font: 900 clamp(15px, 11cqw, 64px)/1 var(--pt-display); font-stretch: 125%; letter-spacing: -.035em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .title-card[data-long] .title-card__name { font-size: clamp(13px, 7.4cqw, 40px); }
 
 /* ── Trace: a project's posts along time, from js/trace-line.js ── */
